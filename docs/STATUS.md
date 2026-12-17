@@ -14,3 +14,9 @@ Phase 0 (setup), Thu 17 Dec 2026.
 2. Owner pastes it into KiroCrew.
 3. KiroCrew writes `.build/K-XXX/report.md`.
 4. Owner says it is done. Director checks the report and re-checks the claims.
+
+## Task results
+- K-000 (operator smoke test): pass, 2026-12-17. tirion and omega not found, which matches the Director's own check.
+- K-001 (Omega API notes): sent to the Owner to relay.
+
+Note: KiroCrew runs as its own agent with its own permissions, so the wrapper script limits do not apply. Review the diff after every task.
