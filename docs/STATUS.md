@@ -24,4 +24,5 @@ Note: KiroCrew runs as its own agent with its own permissions, so the wrapper sc
 - Tirion is no longer a blocker. `tirion vortex status` says disabled: no SonarQube project yet.
 - 2026-12-17: forked inrupt/solid-client-js to CyberSarvesh/ij-target (public). Always pass `--repo CyberSarvesh/ij-target`; never open anything upstream.
 - 2026-12-17: organiser update on Discord (relayed by the Owner): Vortex is no longer needed. Use SonarQube Cloud analysis of a public repo.
-- SonarQube Cloud: waiting for the Owner to approve the GitHub authorization.
+- 2026-12-17: SonarQube Cloud free org `cybersarvesh`, app installed on ij-target only. Project `CyberSarvesh_ij-target`.
+- First automatic analysis: 31 open issues, no coverage, 51568 lines. Upstream shows 154 issues and 9406 lines with CI analysis. Next: CI-based analysis with coverage.
