@@ -28,3 +28,4 @@ Note: KiroCrew runs as its own agent with its own permissions, so the wrapper sc
 - First automatic analysis: 31 open issues, no coverage, 51568 lines. Upstream shows 154 issues and 9406 lines with CI analysis. Next: CI-based analysis with coverage.
 - 2026-12-17: ij-target runs our `ij-sonar` workflow on main and PRs; upstream workflows disabled; automatic analysis off. First CI scan passed: gate OK, coverage 99.9%, 9406 lines, 17 issues (10 bugs, 6 smells, 1 vulnerability). Upstream shows 154. That scan used Sonar way core (256 TS rules).
 - 2026-12-17: set `Sonar way comprehensive` (496 rules) as the org default for TypeScript (Free plan cannot set it per project). Gate unchanged. `inside-job` will be checked with it too. Rescan: gate OK, coverage 99.9%, 166 issues (10 bugs, 155 smells, 1 vulnerability). Top rules: S1874 51, S7741 16, S6571 13.
+- 2026-12-17: published https://github.com/CyberSarvesh/inside-job (public). Not yet imported into SonarQube Cloud.
