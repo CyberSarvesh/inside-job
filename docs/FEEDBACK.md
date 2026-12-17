@@ -1,5 +1,5 @@
 # Feedback on Tirion and Omega
 
-## Setup notes
+Only real problems or missing features in Tirion or Omega go here.
 
-- 2026-12-17: `tirion` and `omega` were not on PATH on the build machine.
+(none yet)
