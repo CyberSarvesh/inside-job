@@ -6,7 +6,6 @@ Phase 0 (setup), Thu 17 Dec 2026.
 - Local git repo, licence, ignore files, wrapper scripts (not yet smoke-tested).
 
 ## Blocked
-- Tirion not found. Blocks the Phase 0 gate.
 - kiro-cli not logged in. Blocks `scripts/kiro-task.sh`; KiroCrew is used instead.
 
 ## Handoff with KiroCrew
@@ -20,3 +19,6 @@ Phase 0 (setup), Thu 17 Dec 2026.
 - K-001 (Omega API notes): sent to the Owner to relay.
 
 Note: KiroCrew runs as its own agent with its own permissions, so the wrapper script limits do not apply. Review the diff after every task.
+
+- T-000 (Tirion smoke test): pass, 2026-12-17. Tirion 0.5.0.983 wrote the file through scripts/tirion-task.sh. Model route: openrouter/free.
+- Tirion is no longer a blocker. `tirion vortex status` says disabled: no SonarQube project yet.

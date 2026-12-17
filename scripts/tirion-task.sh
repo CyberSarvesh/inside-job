@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Usage: scripts/tirion-task.sh T-001 [worktree-dir]
-# Flags below are not yet verified against `tirion --help`.
+# Flags checked against tirion 0.5.0 and smoke-tested (T-000).
 set -euo pipefail
 root="$(git rev-parse --show-toplevel)"
 id="$1"
