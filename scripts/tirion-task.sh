@@ -5,6 +5,7 @@ set -euo pipefail
 root="$(git rev-parse --show-toplevel)"
 id="$1"
 dir="$(cd "${2:-$root}" && pwd)"
+export TIRION_BUILD_BASE_MODEL="${TIRION_BUILD_BASE_MODEL:-nvidia/nemotron-3-ultra-550b-a55b:free}"
 packet="$root/docs/tasks/$id.md"
 out="$root/.build/$id"
 [[ -f "$packet" ]] || { echo "Missing $packet" >&2; exit 2; }
