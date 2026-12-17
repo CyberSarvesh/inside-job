@@ -18,7 +18,7 @@ for attempt in 1 2 3; do
     --prompt-permission-mode fail-on-ask \
     --format result-json --timeout "${TIRION_TIMEOUT:-1800}" \
     > "$out/result.json" 2> "$out/stderr.log" || code=$?
-  [ "$code" -eq 75 ] || break   # 75 = provider connection lost, safe to rerun
+  [[ "$code" -eq 75 ]] || break   # 75 = provider connection lost, safe to rerun
   sleep $((attempt * ${RETRY_DELAY:-20}))
 done
 

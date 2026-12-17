@@ -15,7 +15,7 @@ case "$mode" in
   read) trust=(--trust-tools=fs_read,grep,glob) ;;
   exec)
     # kiro-cli 3.5.0 has no --sandbox. The Owner chooses what to trust.
-    [ -n "${KIRO_EXEC_TOOLS:-}" ] || { echo "Set KIRO_EXEC_TOOLS (needs the Owner's yes)" >&2; exit 2; }
+    [[ -n "${KIRO_EXEC_TOOLS:-}" ]] || { echo "Set KIRO_EXEC_TOOLS (needs the Owner's yes)" >&2; exit 2; }
     trust=("--trust-tools=$KIRO_EXEC_TOOLS") ;;
   *) echo "mode must be read or exec" >&2; exit 2 ;;
 esac
