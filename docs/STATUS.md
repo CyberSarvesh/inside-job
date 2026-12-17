@@ -16,7 +16,7 @@ Phase 0 (setup), Thu 17 Dec 2026.
 
 ## Task results
 - K-000 (operator smoke test): pass, 2026-12-17. tirion and omega not found, which matches the Director's own check.
-- K-001 (Omega API notes): sent to the Owner to relay.
+- K-001 (Omega API notes): pass after one fix by the Director (package name). Spot-checked names and lines exist.
 
 Note: KiroCrew runs as its own agent with its own permissions, so the wrapper script limits do not apply. Review the diff after every task.
 
