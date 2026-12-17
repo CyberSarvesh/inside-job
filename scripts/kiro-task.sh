@@ -7,7 +7,7 @@ id="$1"
 mode="${2:-read}"
 packet="$root/docs/tasks/$id.md"
 out="$root/.build/$id"
-[ -f "$packet" ] || { echo "Missing $packet" >&2; exit 2; }
+[[ -f "$packet" ]] || { echo "Missing $packet" >&2; exit 2; }
 mkdir -p "$out"
 cd "$root"
 
@@ -24,7 +24,7 @@ esac
 fingerprint() {
   { git ls-files -co --exclude-standard -- src test web | sort -u |
     while IFS= read -r f; do
-      if [ -f "$f" ]; then echo "$f $(git hash-object "$f")"; else echo "$f missing"; fi
+      if [[ -f "$f" ]]; then echo "$f $(git hash-object "$f")"; else echo "$f missing"; fi
     done; } | git hash-object --stdin
 }
 before="$(fingerprint)"
@@ -33,7 +33,7 @@ code=0
 kiro-cli chat --v3 --no-interactive "${trust[@]}" "$(cat "$packet")" \
   > "$out/output.log" 2> "$out/stderr.log" || code=$?
 
-if [ "$before" != "$(fingerprint)" ]; then
+if [[ "$before" != "$(fingerprint)" ]]; then
   echo "Kiro changed product code. Review and discard those edits." >&2
   code=90
 fi

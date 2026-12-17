@@ -7,7 +7,7 @@ id="$1"
 dir="$(cd "${2:-$root}" && pwd)"
 packet="$root/docs/tasks/$id.md"
 out="$root/.build/$id"
-[ -f "$packet" ] || { echo "Missing $packet" >&2; exit 2; }
+[[ -f "$packet" ]] || { echo "Missing $packet" >&2; exit 2; }
 mkdir -p "$out"
 
 code=1
