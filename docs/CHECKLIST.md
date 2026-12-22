@@ -3,7 +3,7 @@
 - [x] Public repo with a licence
 - [ ] README: idea, how to run, limits and tools done; drill and results missing
 - [x] SonarQube Cloud project link
-- [ ] Quality gate passing on main with real product code (passes now, scripts only)
+- [ ] Quality gate passing on main with real product code (failing since 2026-12-22, fix queued as T-002c)
 - [ ] CI analysis with coverage on inside-job (needs a SONAR_TOKEN secret)
 - [ ] Built with Tirion, running on Omega
 - [ ] runs/ holds a log of at least 6 unattended hours

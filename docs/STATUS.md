@@ -34,4 +34,5 @@ Note: KiroCrew runs as its own agent with its own permissions, so the wrapper sc
 - 2026-12-17: Owner chose nvidia/nemotron-3-ultra-550b-a55b:free. A one-word test was refused by the same account-wide free daily limit. It is now the default in scripts/tirion-task.sh. docs/tasks/T-001b.md is ready to run when quota returns.
 - 2026-12-22: T-002 and T-002b done by Tirion on Nemotron Ultra. The first version passed 28 tests but had five faults, found by review and reproduced; now 32 tests pass.
 - 2026-12-22: Omega 1.4.2 workflow checkpoint and resume checked on this Windows PC with SIGKILL. The interrupted step runs again on resume, finished steps do not.
-- 2026-12-22, about 19:30 IST: T-003 (case flow on Omega and crash drill) is written but Tirion could not start it: the free daily model limit is used up. No product code came from that run.
+- 2026-12-22, about 19:20 IST: T-003 (case flow on Omega and crash drill) is written but Tirion could not start it: the free daily model limit is used up. No product code came from that run.
+- 2026-12-22, 19:22 IST: CI passes on inside-job, but the SonarQube gate FAILS on main: 9 issues in src/ and new duplication at 6.1% (limit 3%). Fix queued as T-002c.
