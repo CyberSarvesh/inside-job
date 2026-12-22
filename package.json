@@ -9,5 +9,8 @@
   },
   "scripts": {
     "test": "node --test \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "1.4.2"
   }
 }

@@ -1,7 +1,7 @@
 # Submission checklist (due Wed 23 Dec 2026, 11:59 PM IST; our target 4:00 PM)
 
 - [x] Public repo with a licence
-- [ ] README: what it does, how to run it, drill, limits, tools used (tools listed; rest missing)
+- [ ] README: idea, how to run, limits and tools done; drill and results missing
 - [x] SonarQube Cloud project link
 - [ ] Quality gate passing on main with real product code (passes now, scripts only)
 - [ ] CI analysis with coverage on inside-job (needs a SONAR_TOKEN secret)
