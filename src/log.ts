@@ -1,6 +1,5 @@
-import { readFileSync, writeFileSync, openSync, writeSync, fsyncSync, closeSync, renameSync, unlinkSync, ftruncateSync, mkdirSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, openSync, writeSync, fsyncSync, closeSync, renameSync, unlinkSync, ftruncateSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { tmpdir } from 'node:os';
 import { randomBytes } from 'node:crypto';
 import { sha256 } from './warden.ts';
 
@@ -31,75 +30,21 @@ function parseJsonLine(line: string): LogEvent | null {
 }
 
 export class RunLog {
-  #file: string;
-  #runId: string;
-  #now: () => Date;
-  #fd: number;
+  readonly #runId: string;
+  readonly #now: () => Date;
+  readonly #fd: number;
+  readonly #bootId: string;
   #seq: number;
   #prevHash: string;
-  #bootId: string;
 
   constructor(file: string, runId: string, now: () => Date = () => new Date()) {
-    this.#file = file;
     this.#runId = runId;
     this.#now = now;
     this.#bootId = randomBytes(16).toString('hex');
 
     mkdirSync(dirname(file), { recursive: true });
 
-    // Read file as Buffer, treat missing as empty
-    let content: Buffer;
-    try {
-      content = readFileSync(file);
-    } catch (e: unknown) {
-      const err = e as NodeJS.ErrnoException;
-      if (err.code === 'ENOENT') {
-        content = Buffer.alloc(0);
-      } else {
-        throw err;
-      }
-    }
-
-    // Find last newline byte
-    let lastNewline = -1;
-    for (let i = content.length - 1; i >= 0; i--) {
-      if (content[i] === 0x0a) { // '\n'
-        lastNewline = i;
-        break;
-      }
-    }
-
-    // Tail is whatever follows the last newline
-    const tail = lastNewline === -1 ? content : content.subarray(lastNewline + 1);
-
-    if (tail.length > 0) {
-      const tailStr = tail.toString('utf8');
-      const parsed = parseJsonLine(tailStr);
-      const expectedSeq = (content.subarray(0, lastNewline === -1 ? 0 : lastNewline + 1).toString('utf8').split('\n').filter(l => l.length > 0).length) + 1;
-      
-      if (parsed && parsed.seq === expectedSeq) {
-        // Complete valid JSON with next expected seq - append missing newline
-        writeFileSync(file, Buffer.concat([content, Buffer.from('\n')]));
-        content = readFileSync(file);
-        lastNewline = content.length - 1;
-      } else {
-        // Truncate to just after last newline (to 0 if none)
-        const truncatePos = lastNewline === -1 ? 0 : lastNewline + 1;
-        const fd = openSync(file, 'r+');
-        ftruncateSync(fd, truncatePos);
-        closeSync(fd);
-        content = readFileSync(file);
-        lastNewline = truncatePos - 1;
-      }
-    }
-
-    // Verify log after repair
-    if (content.length > 0) {
-      const verification = verifyLog(file);
-      if (!verification.ok) {
-        throw new Error(verification.error);
-      }
-    }
+    const content = RunLog.#repairTail(file);
 
     // Open for appending only after repair
     this.#fd = openSync(file, 'a');
@@ -121,6 +66,62 @@ export class RunLog {
 
     this.#seq = lastSeq;
     this.#prevHash = lastPrevHash;
+  }
+
+  static #repairTail(file: string): Buffer {
+    // Read file as Buffer, treat missing as empty
+    let content: Buffer;
+    try {
+      content = readFileSync(file);
+    } catch (e: unknown) {
+      const err = e as NodeJS.ErrnoException;
+      if (err.code === 'ENOENT') {
+        content = Buffer.alloc(0);
+      } else {
+        throw err;
+      }
+    }
+
+    // Find last newline byte
+    let lastNewline = -1;
+    for (let i = content.length - 1; i >= 0; i--) {
+      if (content[i] === 0x0a) {
+        lastNewline = i;
+        break;
+      }
+    }
+
+    // Tail is whatever follows the last newline
+    const tail = lastNewline === -1 ? content : content.subarray(lastNewline + 1);
+
+    if (tail.length > 0) {
+      const tailStr = tail.toString('utf8');
+      const parsed = parseJsonLine(tailStr);
+      const expectedSeq = (content.subarray(0, lastNewline === -1 ? 0 : lastNewline + 1).toString('utf8').split('\n').filter(l => l.length > 0).length) + 1;
+      
+      if (parsed && parsed.seq === expectedSeq) {
+        // Complete valid JSON with next expected seq - append missing newline
+        writeFileSync(file, Buffer.concat([content, Buffer.from('\n')]));
+        content = readFileSync(file);
+      } else {
+        // Truncate to just after last newline (to 0 if none)
+        const truncatePos = lastNewline === -1 ? 0 : lastNewline + 1;
+        const fd = openSync(file, 'r+');
+        ftruncateSync(fd, truncatePos);
+        closeSync(fd);
+        content = readFileSync(file);
+      }
+    }
+
+    // Verify log after repair
+    if (content.length > 0) {
+      const verification = verifyLog(file);
+      if (!verification.ok) {
+        throw new Error(verification.error);
+      }
+    }
+
+    return content;
   }
 
   append(entry: {
