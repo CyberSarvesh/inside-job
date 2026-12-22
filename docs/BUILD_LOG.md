@@ -10,3 +10,5 @@
 - 2026-12-22T16:13:33Z | T-002c | tirion | session sess_7808cf860efc99d6 | exit 1
 - 2026-12-22T16:19:11Z | T-002c | tirion | session sess_f1be36dfcfc2414b | exit 1
 - 2026-12-22T16:27:58Z | T-002c | tirion | session sess_696b52b6b1927831 | exit 143
+- 2026-12-22T16:41:50Z | T-003 | tirion | session sess_79498007f50cfed7 | exit 1
+- 2026-12-22T16:42:05Z | T-002d | tirion | session sess_8d1304dd5fd60068 | exit 1

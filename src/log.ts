@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, openSync, writeSync, fsyncSync, closeSync, renameSync, unlinkSync, ftruncateSync, mkdirSync } from 'node:fs';
+import { readFileSync, openSync, writeSync, fsyncSync, closeSync, renameSync, unlinkSync, ftruncateSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { sha256 } from './warden.ts';
@@ -100,8 +100,14 @@ export class RunLog {
       const expectedSeq = (content.subarray(0, lastNewline === -1 ? 0 : lastNewline + 1).toString('utf8').split('\n').filter(l => l.length > 0).length) + 1;
       
       if (parsed && parsed.seq === expectedSeq) {
-        // Complete valid JSON with next expected seq - append missing newline
-        writeFileSync(file, Buffer.concat([content, Buffer.from('\n')]));
+        // Complete valid JSON with next expected seq - append missing newline byte
+        const fd = openSync(file, 'a');
+        try {
+          writeSync(fd, '\n');
+          fsyncSync(fd);
+        } finally {
+          closeSync(fd);
+        }
         content = readFileSync(file);
       } else {
         // Truncate to just after last newline (to 0 if none)
