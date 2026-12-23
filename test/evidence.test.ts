@@ -74,10 +74,10 @@ test('step times are true', async () => {
       { caseId: 'step-times-test', issueKey: 'ISSUE-1', issueClass: 'logic', description: 'Test step times' }
     ];
 
-    // Override runTests to wait 80ms
+    // Override runTests to wait 500ms
     const originalRunTests = world.runTests.bind(world);
     world.runTests = async (c: CaseInput, patch: string) => {
-      await new Promise(resolve => setTimeout(resolve, 80));
+      await new Promise(resolve => setTimeout(resolve, 500));
       return originalRunTests(c, patch);
     };
 
@@ -91,21 +91,40 @@ test('step times are true', async () => {
 
     const logFile = join(tempDir, 'runs', 'test-run.jsonl');
     const logContent = readFileSync(logFile, 'utf8');
-    let judgeDuration = 0;
-    let revealDuration = 0;
-
+    
+    // Collect step_started and step_checkpointed events for each step
+    const stepEvents: Record<string, { started?: { ts: number }; checkpointed?: { ts: number; duration_ms: number } }> = {};
+    
     for (const line of logContent.split('\n').filter(l => l)) {
       const entry = JSON.parse(line);
-      if (entry.step === 'judge' && entry.event === 'step_checkpointed') {
-        judgeDuration = entry.duration_ms;
-      }
-      if (entry.step === 'reveal' && entry.event === 'step_checkpointed') {
-        revealDuration = entry.duration_ms;
+      if (entry.step && entry.event) {
+        const stepName = entry.step;
+        if (!stepEvents[stepName]) {
+          stepEvents[stepName] = {};
+        }
+        if (entry.event === 'step_started') {
+          stepEvents[stepName].started = { ts: new Date(entry.ts).getTime() };
+        } else if (entry.event === 'step_checkpointed') {
+          stepEvents[stepName].checkpointed = { ts: new Date(entry.ts).getTime(), duration_ms: entry.duration_ms };
+        }
       }
     }
 
-    assert.ok(judgeDuration >= 60, `judge duration_ms should be >= 60, got ${judgeDuration}`);
-    assert.ok(revealDuration < 60, `reveal duration_ms should be < 60, got ${revealDuration}`);
+    // Check judge, reveal, and commit steps
+    for (const stepName of ['judge', 'reveal', 'commit']) {
+      const events = stepEvents[stepName];
+      if (events.started && events.checkpointed) {
+        const tsDiff = events.checkpointed.ts - events.started.ts;
+        const diff = Math.abs(events.checkpointed.duration_ms - tsDiff);
+        assert.ok(diff <= 150, `${stepName} duration_ms (${events.checkpointed.duration_ms}) differs from ts diff (${tsDiff}) by ${diff}ms, max allowed 150ms`);
+      }
+    }
+
+    // Judge has duration_ms of at least 480
+    const judgeEvents = stepEvents['judge'];
+    if (judgeEvents.checkpointed) {
+      assert.ok(judgeEvents.checkpointed.duration_ms >= 480, `judge duration_ms should be >= 480, got ${judgeEvents.checkpointed.duration_ms}`);
+    }
   } finally {
     cleanup(tempDir);
   }

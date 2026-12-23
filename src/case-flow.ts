@@ -198,8 +198,7 @@ async function runCase(
     logCaseFailed(o.log, c.caseId, result.error ?? 'workflow did not succeed', record.prId);
     return;
   }
-
-  }
+}
 
 export async function runNight(o: {
   dir: string;

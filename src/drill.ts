@@ -21,6 +21,13 @@ function drillFolder(name: string): string {
   return full;
 }
 
+const isSelfCheck = process.argv[2] === '--selfcheck';
+
+if (isSelfCheck) {
+  console.log('loads');
+  process.exit(0);
+}
+
 const isChild = process.argv[2] === '--child';
 
 if (isChild) {
@@ -137,13 +144,7 @@ function runChild(thisFile: string, tempDir: string, killPoint: string): { kille
 }
 
 function checkKillRecorded(tempDir: string, killPoint: string): boolean {
-  const killsFile = join(tempDir, 'kills.txt');
-  try {
-    const content = readFileSync(killsFile, 'utf8');
-    return readLines(killsFile).includes(killPoint);
-  } catch {
-    return false;
-  }
+  return readLines(join(tempDir, 'kills.txt')).includes(killPoint);
 }
 
 function countDuplicates(entries: { key: string }[]): number {
@@ -160,14 +161,6 @@ function countDuplicates(entries: { key: string }[]): number {
 
 function verifyGitHubData(githubFile: string, cases: CaseInput[]): { duplicatePRs: number; duplicateComments: number; sabotagedMerges: number } {
   const githubData = readFileSync(githubFile, 'utf8').split('\n').filter(l => l).map(l => JSON.parse(l));
-  
-  const prKeys = new Set<string>();
-  const commentKeys = new Set<string>();
-  let duplicatePRs = 0;
-  let duplicateComments = 0;
-  let commitComments = 0;
-  let revealComments = 0;
-  let sabotagedMerges = 0;
   
   const prEntries = githubData.filter(e => e.kind === 'pr');
   const commentEntries = githubData.filter(e => e.kind === 'comment');

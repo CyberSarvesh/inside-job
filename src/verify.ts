@@ -1,8 +1,6 @@
-import { readFileSync } from 'node:fs';
 import { resolve, sep, join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { loadJson } from './log.ts';
-import { verifyLog } from './log.ts';
+import { loadJson, verifyLog } from './log.ts';
 import { commitment } from './warden.ts';
 import { fetchJson } from './fetch.ts';
 import { ROOT } from './plan.ts';
@@ -24,31 +22,35 @@ const COMMIT_MARKER = '<!-- ij:commit:';
 const REVEAL_MARKER = '<!-- ij:reveal:';
 const MARKER_END = ' -->';
 
+function readMarker(body: string): { kind: 'commit' | 'reveal'; caseId: string } | undefined {
+  if (body.startsWith(COMMIT_MARKER)) {
+    const endIdx = body.indexOf(MARKER_END);
+    if (endIdx === -1) return undefined;
+    return { kind: 'commit', caseId: body.slice(COMMIT_MARKER.length, endIdx).trim() };
+  }
+  if (body.startsWith(REVEAL_MARKER)) {
+    const endIdx = body.indexOf(MARKER_END);
+    if (endIdx === -1) return undefined;
+    return { kind: 'reveal', caseId: body.slice(REVEAL_MARKER.length, endIdx).trim() };
+  }
+  return undefined;
+}
+
 function parseComments(comments: IssueComment[], run: string): Map<string, { commits: IssueComment[]; reveals: IssueComment[] }> {
   const cases = new Map<string, { commits: IssueComment[]; reveals: IssueComment[] }>();
 
   for (const comment of comments) {
     const body = comment.body.trim();
+    const marker = readMarker(body);
+    if (!marker || !marker.caseId.startsWith(`${run}-`)) continue;
 
-    if (body.startsWith(COMMIT_MARKER)) {
-      const endIdx = body.indexOf(MARKER_END);
-      if (endIdx === -1) continue;
-      const caseId = body.slice(COMMIT_MARKER.length, endIdx).trim();
-      if (!caseId.startsWith(`${run}-`)) continue;
-
-      const existing = cases.get(caseId) || { commits: [], reveals: [] };
+    const existing = cases.get(marker.caseId) || { commits: [], reveals: [] };
+    if (marker.kind === 'commit') {
       existing.commits.push(comment);
-      cases.set(caseId, existing);
-    } else if (body.startsWith(REVEAL_MARKER)) {
-      const endIdx = body.indexOf(MARKER_END);
-      if (endIdx === -1) continue;
-      const caseId = body.slice(REVEAL_MARKER.length, endIdx).trim();
-      if (!caseId.startsWith(`${run}-`)) continue;
-
-      const existing = cases.get(caseId) || { commits: [], reveals: [] };
+    } else {
       existing.reveals.push(comment);
-      cases.set(caseId, existing);
     }
+    cases.set(marker.caseId, existing);
   }
 
   return cases;
@@ -193,6 +195,18 @@ export async function fetchComments(
   return comments;
 }
 
+function logFile(run: string): string {
+  if (!run || !/^[A-Za-z0-9_-]+$/.test(run)) {
+    throw new Error('Invalid run name');
+  }
+  const logPath = resolve(ROOT, 'runs', `${run}.jsonl`);
+  const runsBase = resolve(ROOT, 'runs');
+  if (!logPath.startsWith(runsBase + sep)) {
+    throw new Error('Invalid run path');
+  }
+  return logPath;
+}
+
 async function main(): Promise<void> {
   const { values } = parseArgs({
     args: process.argv.slice(2),
@@ -204,15 +218,11 @@ async function main(): Promise<void> {
   });
 
   const run = values.run;
-  if (!run || !/^[A-Za-z0-9_-]+$/.test(run)) {
-    console.error('Invalid run name');
-    process.exit(1);
-  }
-
-  const logPath = resolve(ROOT, 'runs', `${run}.jsonl`);
-  const runsBase = resolve(ROOT, 'runs');
-  if (!logPath.startsWith(runsBase + sep)) {
-    console.error('Invalid run path');
+  let logPath: string;
+  try {
+    logPath = logFile(run);
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : err);
     process.exit(1);
   }
 
