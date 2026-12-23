@@ -1,0 +1,20 @@
+{
+  "workbench": {
+    "repoDir": "C:/Users/User/dev/ij-work/repo",
+    "baseSha": "f62dfab510bcac03b0af5cc775ad4c243235adea",
+    "tirionExe": "C:/Users/User/AppData/Local/Programs/tirion/tirion.exe",
+    "hookScript": "C:/Users/User/OneDrive/Desktop/InsideJob/scripts/fix-read-args.mjs",
+    "workDir": "C:/Users/User/dev/ij-work/packets"
+  },
+  "hub": {
+    "arenaDir": "C:/Users/User/dev/ij-arena",
+    "arenaRepo": "CyberSarvesh/ij-arena",
+    "targetDir": "C:/Users/User/dev/ij-work/target",
+    "targetRepo": "CyberSarvesh/ij-target",
+    "targetBase": "main",
+    "logRepo": "CyberSarvesh/inside-job",
+    "logIssue": 1,
+    "sonarArenaKey": "CyberSarvesh_ij-arena"
+  },
+  "sonarTargetKey": "CyberSarvesh_ij-target"
+}

@@ -36,3 +36,19 @@ Note: KiroCrew runs as its own agent with its own permissions, so the wrapper sc
 - 2026-12-22: Omega 1.4.2 workflow checkpoint and resume checked on this Windows PC with SIGKILL. The interrupted step runs again on resume, finished steps do not.
 - 2026-12-22, about 19:20 IST: T-003 (case flow on Omega and crash drill) is written but Tirion could not start it: the free daily model limit is used up. No product code came from that run.
 - 2026-12-22, 19:22 IST: CI passes on inside-job, but the SonarQube gate FAILS on main: 9 issues in src/ and new duplication at 6.1% (limit 3%). Fix queued as T-002c.
+
+## Stopping point, 2026-12-22, 23:40 IST
+The model provider is now NVIDIA's free API. Nothing after dcf18e4 is committed, and dcf18e4 is not pushed.
+- Test files that pass: case-flow 11, foreman 10, hub 22, log 8, night 26, real-world 12, report 17, warden 24. workbench: 19 pass, 2 fail (both sabotage tests).
+- The crash drill does NOT pass yet. All 20 kills happen and an outside check of one kept folder found no duplicates, no repeated finished steps and a valid log. The drill's own final checks are wrong: T-003k is still to do.
+- One real fix step was tried locally (c-709224e09e): the edit was right, but Tirion ended with an error code. No full real case has run.
+- Night log: inside-job issue 1. Owner approved the crew's public comments and arena pull requests on 2026-12-22.
+- ij-arena is imported into SonarQube Cloud, but no first analysis had appeared about 20 minutes later.
+
+Next, in this order:
+1. T-003k (drill), T-004i (workbench tests), T-003j (missing case flow tests).
+2. Find out why ij-arena has no analysis. Without it no case can finish.
+3. Local probe of two cases, then one full real case, then a short trial with a forced restart.
+4. Commit, push, get the inside-job gate green.
+5. Start the 6-hour run by 15:00 IST on 23 Dec in its own PowerShell window with scripts/night.ps1.
+6. README, feedback, video, submission before 23:59 IST.
