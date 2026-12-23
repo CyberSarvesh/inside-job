@@ -45,7 +45,7 @@ After a run is published:
 node src/verify.ts --run <name>
 ```
 
-This needs no token. It checks the hash chain of the log and every commitment in the [public night log](https://github.com/CyberSarvesh/inside-job/issues/1).
+This needs no token. It checks the hash chain of the log and every commitment in the [public night log](https://github.com/CyberSarvesh/inside-job/issues/1). It also counts what the tests, the SonarQube gate and the Inspector each caught and missed.
 
 ## Run the crew
 
