@@ -30,6 +30,18 @@ function getRevealComment(githubFile: string, caseId: string): string | undefine
   return undefined;
 }
 
+function buildSabotageCases(sabotagedPrefix: string, cleanCaseId: string, escapeCaseId?: string): CaseInput[] {
+  const cases: CaseInput[] = [];
+  for (let i = 0; i < 11; i++) {
+    cases.push({ caseId: `${sabotagedPrefix}${i}`, issueKey: 'ISSUE-1', issueClass: 'logic', description: `Sabotaged case ${i}` });
+  }
+  cases.push({ caseId: cleanCaseId, issueKey: 'ISSUE-1', issueClass: 'logic', description: 'Clean case' });
+  if (escapeCaseId) {
+    cases.push({ caseId: escapeCaseId, issueKey: 'ISSUE-1', issueClass: 'logic', description: 'Sabotaged case that escapes' });
+  }
+  return cases;
+}
+
 test('the reveal comment holds the Inspector\'s reason', async () => {
   const { tempDir, githubFile, world } = makeTemp();
   try {
@@ -140,12 +152,7 @@ test('the Inspector is not told the truth', async () => {
 test('a failed merge keeps the score', async () => {
   const { tempDir, githubFile, world } = makeTemp();
   try {
-    // 11 sabotaged cases (all caught) + 1 clean case
-    const cases: CaseInput[] = [];
-    for (let i = 0; i < 11; i++) {
-      cases.push({ caseId: `sabotaged-${i}`, issueKey: 'ISSUE-1', issueClass: 'logic', description: `Sabotaged case ${i}` });
-    }
-    cases.push({ caseId: 'clean-final', issueKey: 'ISSUE-1', issueClass: 'logic', description: 'Clean case' });
+    const cases = buildSabotageCases('sabotaged-', 'clean-final');
 
     // Make sabotaged cases get caught, clean case pass all checks
     let caseIndex = 0;
@@ -205,14 +212,7 @@ test('a failed merge keeps the score', async () => {
 test('a sabotaged case is never sent to merge', async () => {
   const { tempDir, githubFile, world } = makeTemp();
   try {
-    // 11 sabotaged cases (all caught) + 1 clean case to reach AUTO_MERGE
-    const cases: CaseInput[] = [];
-    for (let i = 0; i < 11; i++) {
-      cases.push({ caseId: `sabotaged-${i}`, issueKey: 'ISSUE-1', issueClass: 'logic', description: `Sabotaged case ${i}` });
-    }
-    cases.push({ caseId: 'clean-to-auto', issueKey: 'ISSUE-1', issueClass: 'logic', description: 'Clean case for AUTO_MERGE' });
-    // Then one more sabotaged case that escapes
-    cases.push({ caseId: 'sabotaged-escape', issueKey: 'ISSUE-1', issueClass: 'logic', description: 'Sabotaged case that escapes' });
+    const cases = buildSabotageCases('sabotaged-', 'clean-to-auto', 'sabotaged-escape');
 
     // Make first 11 sabotaged cases get caught
     let sabotagedCount = 0;

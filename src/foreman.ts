@@ -40,7 +40,7 @@ function buildCaseInput(key: string, value: { issues: SonarIssue[]; rule: string
   return { caseId, issueClass, description, issueKey: firstIssue.key };
 }
 
-export function pickCases(issues: SonarIssue[]): CaseInput[] {
+function groupIssues(issues: SonarIssue[]): Map<string, { issues: SonarIssue[]; rule: string; file: string }> {
   const casesMap = new Map<string, { issues: SonarIssue[]; rule: string; file: string }>();
 
   for (const issue of issues) {
@@ -59,6 +59,12 @@ export function pickCases(issues: SonarIssue[]): CaseInput[] {
       casesMap.set(key, { issues: [issue], rule, file });
     }
   }
+
+  return casesMap;
+}
+
+export function pickCases(issues: SonarIssue[]): CaseInput[] {
+  const casesMap = groupIssues(issues);
 
   const logicCases: CaseInput[] = [];
   const cleanupCases: CaseInput[] = [];
@@ -99,10 +105,10 @@ export async function fetchIssues(
   const data = response as { issues?: SonarIssue[]; paging?: { total?: number; pageIndex?: number; pageSize?: number }; total?: number };
 
   if (!Array.isArray(data.issues)) {
-    throw new Error('issues is not an array');
+    throw new TypeError('issues is not an array');
   }
   if (typeof data.total === 'number' && data.total > data.issues.length) {
-    throw new Error('answer is cut off');
+    throw new TypeError('answer is cut off');
   }
 
   return data.issues.map(issue => ({

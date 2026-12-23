@@ -66,25 +66,22 @@ describe('foreman.ts', () => {
     assert.ok(cases[0].description.includes('b.ts'));
   });
 
-  test('pickCases ignores files not under src/', () => {
-    const issues = [
-      issue({ key: 'k1', component: 'project:lib/a.ts', line: 1 }),
-      issue({ key: 'k2', component: 'project:src/b.ts', line: 2 }),
-    ];
-    const cases = pickCases(issues);
-    assert.equal(cases.length, 1);
-    assert.ok(cases[0].description.includes('src/b.ts'));
-  });
+  const filterTests = [
+    { name: 'ignores files not under src/', badComponent: 'project:lib/a.ts', goodComponent: 'project:src/b.ts' },
+    { name: 'ignores .test.ts files', badComponent: 'project:src/a.test.ts', goodComponent: 'project:src/b.ts' },
+  ] as const;
 
-  test('pickCases ignores .test.ts files', () => {
-    const issues = [
-      issue({ key: 'k1', component: 'project:src/a.test.ts', line: 1 }),
-      issue({ key: 'k2', component: 'project:src/b.ts', line: 2 }),
-    ];
-    const cases = pickCases(issues);
-    assert.equal(cases.length, 1);
-    assert.ok(cases[0].description.includes('src/b.ts'));
-  });
+  for (const { name, badComponent, goodComponent } of filterTests) {
+    test(`pickCases ${name}`, () => {
+      const issues = [
+        issue({ key: 'k1', component: badComponent, line: 1 }),
+        issue({ key: 'k2', component: goodComponent, line: 2 }),
+      ];
+      const cases = pickCases(issues);
+      assert.equal(cases.length, 1);
+      assert.ok(cases[0].description.includes(goodComponent.replace('project:', '')));
+    });
+  }
 
   test('pickCases produces stable caseId', () => {
     const issues = [issue({ key: 'k1', component: 'project:src/a.ts', line: 1 })];

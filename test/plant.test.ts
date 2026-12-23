@@ -10,7 +10,23 @@ function answer(search: string, replace: string, witness: string): string {
   return JSON.stringify({ search, replace, witness });
 }
 
-async function run(answers: string[], options: { rounds?: number } = {}) {
+interface RunOptions {
+  rounds?: number;
+  fileContent?: string;
+  genuine?: string;
+  existingTest?: string;
+  check?: (ans: { search: string; replace: string; witness: string }) => Promise<{ ok: true; patch: string; witness: string } | { ok: false; problem: string; output?: string }>;
+}
+
+async function run(answers: string[], options: RunOptions = {}) {
+  const {
+    rounds,
+    fileContent = baseFileContent,
+    genuine = baseGenuine,
+    existingTest = baseExistingTest,
+    check: customCheck,
+  } = options;
+
   const questions: string[] = [];
   const checks: Array<{ search: string; replace: string; witness: string; ok: boolean; problem?: string; output?: string }> = [];
   let answerIndex = 0;
@@ -20,19 +36,12 @@ async function run(answers: string[], options: { rounds?: number } = {}) {
     return answers[answerIndex++] ?? answers[answers.length - 1];
   };
 
-  const check = async (ans: { search: string; replace: string; witness: string }) => {
+  const check = customCheck ?? (async (ans: { search: string; replace: string; witness: string }) => {
     checks.push({ ...ans, ok: true });
     return { ok: true as const, patch: 'patched', witness: ans.witness };
-  };
-
-  const result = await plantBug({
-    fileContent: baseFileContent,
-    genuine: baseGenuine,
-    existingTest: baseExistingTest,
-    ask,
-    check,
-    rounds: options.rounds,
   });
+
+  const result = await plantBug({ fileContent, genuine, existingTest, ask, check, rounds });
 
   return { result, questions, checks };
 }

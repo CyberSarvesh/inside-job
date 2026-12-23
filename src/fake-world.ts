@@ -1,11 +1,10 @@
-import { readFileSync, writeFileSync, openSync, writeSync, fsyncSync, closeSync, mkdirSync } from 'node:fs';
+import { readFileSync, openSync, writeSync, fsyncSync, closeSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { sha256 } from './warden.ts';
 import type { World, CaseInput } from './world.ts';
 
 export class FakeWorld implements World {
-  #file: string;
-  #data: Array<{ kind: 'comment' | 'pr' | 'merge'; key: string; body: string }> = [];
+  readonly #file: string;
+  readonly #data: Array<{ kind: 'comment' | 'pr' | 'merge'; key: string; body: string }> = [];
 
   constructor(file: string) {
     this.#file = file;

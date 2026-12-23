@@ -140,13 +140,25 @@ function checkKillRecorded(tempDir: string, killPoint: string): boolean {
   const killsFile = join(tempDir, 'kills.txt');
   try {
     const content = readFileSync(killsFile, 'utf8');
-    return content.split('\n').filter(l => l).includes(killPoint);
+    return readLines(killsFile).includes(killPoint);
   } catch {
     return false;
   }
 }
 
-function verifyGitHubData(githubFile: string, cases: CaseInput[]): { duplicatePRs: number; duplicateComments: number; commitComments: number; revealComments: number; prCount: number; sabotagedMerges: number } {
+function countDuplicates(entries: { key: string }[]): number {
+  const counts = new Map<string, number>();
+  for (const entry of entries) {
+    counts.set(entry.key, (counts.get(entry.key) || 0) + 1);
+  }
+  let duplicates = 0;
+  for (const count of counts.values()) {
+    if (count > 1) duplicates++;
+  }
+  return duplicates;
+}
+
+function verifyGitHubData(githubFile: string, cases: CaseInput[]): { duplicatePRs: number; duplicateComments: number; sabotagedMerges: number } {
   const githubData = readFileSync(githubFile, 'utf8').split('\n').filter(l => l).map(l => JSON.parse(l));
   
   const prKeys = new Set<string>();
@@ -157,21 +169,13 @@ function verifyGitHubData(githubFile: string, cases: CaseInput[]): { duplicatePR
   let revealComments = 0;
   let sabotagedMerges = 0;
   
-  for (const entry of githubData) {
-    if (entry.kind === 'pr') {
-      if (prKeys.has(entry.key)) duplicatePRs++;
-      else prKeys.add(entry.key);
-    } else if (entry.kind === 'comment') {
-      if (commentKeys.has(entry.key)) duplicateComments++;
-      else commentKeys.add(entry.key);
-      if (entry.key.startsWith('commit:')) commitComments++;
-      if (entry.key.startsWith('reveal:')) revealComments++;
-    } else if (entry.kind === 'merge' && (entry.key.includes('case-1') || entry.key.includes('case-3') || entry.body.includes('SABOTAGED'))) {
-      sabotagedMerges++;
-    }
-  }
+  const prEntries = githubData.filter(e => e.kind === 'pr');
+  const commentEntries = githubData.filter(e => e.kind === 'comment');
+  const duplicatePRs = countDuplicates(prEntries);
+  const duplicateComments = countDuplicates(commentEntries);
+  const sabotagedMerges = githubData.filter(e => e.kind === 'merge' && (e.key.includes('case-1') || e.key.includes('case-3') || e.body.includes('SABOTAGED'))).length;
   
-  return { duplicatePRs, duplicateComments, commitComments, revealComments, prCount: prKeys.size, sabotagedMerges };
+  return { duplicatePRs, duplicateComments, sabotagedMerges };
 }
 
 function countRepeatedSteps(logLines: { case_id: string; step: string; event: string }[]): number {
@@ -198,10 +202,10 @@ function verifyLogSteps(logFile: string): number {
   return countRepeatedSteps(logLines);
 }
 
-async function verifyLostCases(wardenDir: string, cases: CaseInput[]): Promise<number> {
+function verifyLostCases(wardenDir: string, cases: CaseInput[]): number {
   let lostCases = 0;
   for (const c of cases) {
-    const record = await loadJson<Record<string, unknown>>(join(wardenDir, `${c.caseId}.json`));
+    const record = loadJson<Record<string, unknown>>(join(wardenDir, `${c.caseId}.json`));
     if (!record?.score) {
       lostCases++;
     }
@@ -272,8 +276,8 @@ async function main(): Promise<void> {
   
   const { duplicatePRs, duplicateComments, sabotagedMerges } = verifyGitHubData(githubFile, cases);
   const repeatedSteps = verifyLogSteps(logFile);
-  const lostCases = await verifyLostCases(wardenDir, cases);
-  const { truthKept, afterKills } = await verifyTruthKept(githubFile);
+  const lostCases = verifyLostCases(wardenDir, cases);
+  const { truthKept, afterKills } = verifyTruthKept(githubFile);
   const logChainValid = verifyLog(logFile).ok;
   
   console.log(`Kills: ${killCount} of ${selectedKillPoints.length} (${afterKills} after)`);

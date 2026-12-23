@@ -556,4 +556,69 @@ diff --git a/src/other.ts b/src/other.ts
       /code 127/,
     );
   });
+
+  test('empty diff first then good diff gives good diff and calls tirion twice', async () => {
+    let tirionCallCount = 0;
+    let diffCallCount = 0;
+    const run = async (cmd: string, args: string[], options: any = {}) => {
+      if (cmd === 'git' && args[0] === 'diff' && args.includes('--unified=10')) {
+        diffCallCount++;
+        if (diffCallCount === 1) {
+          return { code: 0, stdout: '', stderr: '' };
+        }
+        return { code: 0, stdout: diffOf('1', '2'), stderr: '' };
+      }
+      if (cmd === 'git' && args[0] === 'apply') {
+        return { code: 0, stdout: '', stderr: '' };
+      }
+      if (cmd === process.execPath && args.some((a) => a.includes('jest.js'))) {
+        return { code: 0, stdout: '', stderr: '' };
+      }
+      if (cmd === 'tirion' || cmd.endsWith('tirion')) {
+        tirionCallCount++;
+        return { code: 0, stdout: '{}', stderr: 'tirion stderr output' };
+      }
+      if (cmd === 'git') {
+        return { code: 0, stdout: '', stderr: '' };
+      }
+      return { code: 0, stdout: '', stderr: '' };
+    };
+    const mole = async () => '{}';
+    const wb = bench(run, mole, repoDir, workDir);
+
+    const result = await wb.genuinePatch({ caseId: 'case1', issueKey: 'ISSUE-1', issueClass: 'bug', description: 'Fix `src/example.ts`' });
+    assert.equal(result, diffOf('1', '2'));
+    assert.equal(tirionCallCount, 2);
+  });
+
+  test('three empty diffs throw and call tirion three times', async () => {
+    let tirionCallCount = 0;
+    const run = async (cmd: string, args: string[], options: any = {}) => {
+      if (cmd === 'git' && args[0] === 'diff' && args.includes('--unified=10')) {
+        return { code: 0, stdout: '', stderr: '' };
+      }
+      if (cmd === 'git' && args[0] === 'apply') {
+        return { code: 0, stdout: '', stderr: '' };
+      }
+      if (cmd === process.execPath && args.some((a) => a.includes('jest.js'))) {
+        return { code: 0, stdout: '', stderr: '' };
+      }
+      if (cmd === 'tirion' || cmd.endsWith('tirion')) {
+        tirionCallCount++;
+        return { code: 0, stdout: '{}', stderr: 'tirion stderr output' };
+      }
+      if (cmd === 'git') {
+        return { code: 0, stdout: '', stderr: '' };
+      }
+      return { code: 0, stdout: '', stderr: '' };
+    };
+    const mole = async () => '{}';
+    const wb = bench(run, mole, repoDir, workDir);
+
+    await assert.rejects(
+      wb.genuinePatch({ caseId: 'case1', issueKey: 'ISSUE-1', issueClass: 'bug', description: 'Fix `src/example.ts`' }),
+      /Empty diff/,
+    );
+    assert.equal(tirionCallCount, 3);
+  });
 });

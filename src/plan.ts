@@ -1,6 +1,6 @@
 import { loadJson, saveAtomic } from './log.ts';
 import type { CaseInput } from './world.ts';
-import { mkdirSync, readFileSync, writeFileSync, openSync, rmSync, writeSync, closeSync } from 'node:fs';
+import { mkdirSync, readFileSync, openSync, rmSync, writeSync, closeSync } from 'node:fs';
 import { join, resolve, sep, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs as parseArgsUtil } from 'node:util';

@@ -16,23 +16,21 @@ function openAppendClose(logFile: string, runId: string, n: number, baseAgent = 
 }
 
 // Helper: test log repair scenarios
-function testRepairScenario(name: string, corruptFn: (file: string) => void) {
-  test(name, () => {
-    const log = new RunLog(logFile, 'run-1');
-    log.append({ agent: 'a', case_id: 'c1', step: 's1', event: 'e1' });
-    log.close();
+function runRepairTest(logFile: string, corruptFn: (file: string) => void) {
+  const log = new RunLog(logFile, 'run-1');
+  log.append({ agent: 'a', case_id: 'c1', step: 's1', event: 'e1' });
+  log.close();
 
-    corruptFn(logFile);
+  corruptFn(logFile);
 
-    // Reopen should repair and allow appending
-    const log2 = new RunLog(logFile, 'run-1');
-    log2.append({ agent: 'a', case_id: 'c1', step: 's2', event: 'e2' });
-    log2.close();
+  // Reopen should repair and allow appending
+  const log2 = new RunLog(logFile, 'run-1');
+  log2.append({ agent: 'a', case_id: 'c1', step: 's2', event: 'e2' });
+  log2.close();
 
-    const result = verifyLog(logFile);
-    assert.equal(result.ok, true);
-    assert.equal(result.lines, 2);
-  });
+  const result = verifyLog(logFile);
+  assert.equal(result.ok, true);
+  assert.equal(result.lines, 2);
 }
 
 describe('RunLog', () => {
@@ -89,38 +87,25 @@ describe('RunLog', () => {
     assert.equal(result.lines, 3);
   });
 
-  function testRepairScenario(name: string, corruptFn: (file: string) => void) {
-    test(name, () => {
-      const log = new RunLog(logFile, 'run-1');
-      log.append({ agent: 'a', case_id: 'c1', step: 's1', event: 'e1' });
-      log.close();
+  // Repair test cases as data to avoid duplication
+  const repairCases: Array<[string, (file: string) => void]> = [
+    ['partial last line is repaired (Fault A)', (file) => {
+      // Simulate killed mid-write by appending partial JSON (no newline)
+      const fd = openSync(file, 'a');
+      writeSync(fd, '{"ts":"20');
+      closeSync(fd);
+    }],
+    ['complete last line missing newline is repaired (Fault B)', (file) => {
+      // Simulate complete JSON but missing trailing newline
+      const content = readFileSync(file, 'utf8');
+      const trimmed = content.slice(0, -1); // remove last newline
+      writeFileSync(file, trimmed);
+    }],
+  ];
 
-      corruptFn(logFile);
-
-      // Reopen should repair and allow appending
-      const log2 = new RunLog(logFile, 'run-1');
-      log2.append({ agent: 'a', case_id: 'c1', step: 's2', event: 'e2' });
-      log2.close();
-
-      const result = verifyLog(logFile);
-      assert.equal(result.ok, true);
-      assert.equal(result.lines, 2);
-    });
+  for (const [name, corruptFn] of repairCases) {
+    test(name, { concurrency: 1 }, () => runRepairTest(logFile, corruptFn));
   }
-
-  testRepairScenario('partial last line is repaired (Fault A)', (file) => {
-    // Simulate killed mid-write by appending partial JSON (no newline)
-    const fd = openSync(file, 'a');
-    writeSync(fd, '{"ts":"20');
-    closeSync(fd);
-  });
-
-  testRepairScenario('complete last line missing newline is repaired (Fault B)', (file) => {
-    // Simulate complete JSON but missing trailing newline
-    const content = readFileSync(file, 'utf8');
-    const trimmed = content.slice(0, -1); // remove last newline
-    writeFileSync(file, trimmed);
-  });
 
   test('corrupt line ending in newline throws on open (Fault C)', () => {
     const log = new RunLog(logFile, 'run-1');

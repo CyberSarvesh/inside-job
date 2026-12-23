@@ -141,7 +141,7 @@ export class Hub {
       params.body,
     ]);
 
-    const match = prUrl.match(/\/pull\/(\d+)/);
+    const match = /\/pull\/(\d+)/.exec(prUrl);
     if (!match) {
       throw new Error('Failed to extract PR number from URL');
     }

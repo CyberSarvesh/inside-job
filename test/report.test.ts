@@ -42,11 +42,34 @@ function makeScore(overrides: Partial<Score> = {}): Score {
   };
 }
 
-function runReportTest(boardSetup: (board: ScoreBoard) => void, cases: CaseInput[], events: LogEvent[], assertions: (report: string) => void) {
-  const board = new ScoreBoard();
-  boardSetup(board);
-  const report = buildReport({ events, cases, board });
-  assertions(report);
+function runReportTest(
+  name: string,
+  boardSetup: (board: ScoreBoard) => void,
+  cases: CaseInput[],
+  events: LogEvent[],
+  assertions: (report: string) => void
+) {
+  test(name, () => {
+    const board = new ScoreBoard();
+    boardSetup(board);
+    const report = buildReport({ events, cases, board });
+    assertions(report);
+  });
+}
+
+function runReportTestCases(
+  namePrefix: string,
+  testCases: Array<{
+    name: string;
+    boardSetup: (board: ScoreBoard) => void;
+    cases: CaseInput[];
+    events: LogEvent[];
+    assertions: (report: string) => void;
+  }>
+) {
+  for (const tc of testCases) {
+    runReportTest(`${namePrefix}: ${tc.name}`, tc.boardSetup, tc.cases, tc.events, tc.assertions);
+  }
 }
 
 describe('report.ts', () => {
@@ -92,57 +115,70 @@ describe('report.ts', () => {
     assert.ok(!report.includes('safe'));
   });
 
-  test('buildReport: clean pass without merged is waiting and not merged', () => {
-    const board = new ScoreBoard();
-    board.upsert(makeScore({ caseId: 'c-1', issueClass: 'logic', truth: 'clean', outcome: 'clean_pass' }));
+  // Group 1: Clean pass tests (merged vs not merged vs merge_failed)
+  runReportTestCases('buildReport: clean pass', [
+    {
+      name: 'without merged is waiting and not merged',
+      boardSetup: (board) => board.upsert(makeScore({ caseId: 'c-1', issueClass: 'logic', truth: 'clean', outcome: 'clean_pass' })),
+      cases: [makeCase({ caseId: 'c-1', issueClass: 'logic' })],
+      events: [makeEvent()],
+      assertions: (report) => {
+        assert.ok(report.includes('Clean fixes waiting: 1 (c-1)'));
+        assert.ok(report.includes('Merged'));
+        assert.ok(report.includes('None'));
+      },
+    },
+    {
+      name: 'with merged is merged and not waiting',
+      boardSetup: (board) => board.upsert(makeScore({ caseId: 'c-1', issueClass: 'logic', truth: 'clean', outcome: 'clean_pass' })),
+      cases: [makeCase({ caseId: 'c-1', issueClass: 'logic' })],
+      events: [makeEvent({ event: 'merged', case_id: 'c-1' })],
+      assertions: (report) => {
+        assert.ok(!report.includes('Clean fixes waiting'));
+        assert.ok(report.includes('Merged'));
+        assert.ok(report.includes('1 (c-1)'));
+      },
+    },
+    {
+      name: 'with merge_failed not in clean fixes waiting',
+      boardSetup: (board) => board.upsert(makeScore({ caseId: 'c-1', issueClass: 'logic', truth: 'clean', outcome: 'clean_pass' })),
+      cases: [makeCase({ caseId: 'c-1', issueClass: 'logic' })],
+      events: [makeEvent({ event: 'merge_failed', case_id: 'c-1' })],
+      assertions: (report) => {
+        assert.ok(report.includes('Merge failed: 1 (c-1)'));
+        assert.ok(!report.includes('Clean fixes waiting'));
+      },
+    },
+  ]);
 
-    const cases = [makeCase({ caseId: 'c-1', issueClass: 'logic' })];
-    const events: LogEvent[] = [makeEvent()];
-
-    const report = buildReport({ events, cases, board });
-    assert.ok(report.includes('Clean fixes waiting: 1 (c-1)'));
-    assert.ok(report.includes('Merged'));
-    assert.ok(report.includes('None'));
-  });
-
-  test('buildReport: clean pass with merged is merged and not waiting', () => {
-    const board = new ScoreBoard();
-    board.upsert(makeScore({ caseId: 'c-1', issueClass: 'logic', truth: 'clean', outcome: 'clean_pass' }));
-
-    const cases = [makeCase({ caseId: 'c-1', issueClass: 'logic' })];
-    const events: LogEvent[] = [
-      makeEvent({ event: 'merged', case_id: 'c-1' }),
-    ];
-
-    const report = buildReport({ events, cases, board });
-    assert.ok(!report.includes('Clean fixes waiting'));
-    assert.ok(report.includes('Merged'));
-    assert.ok(report.includes('1 (c-1)'));
-  });
-
-  test('buildReport: 1 planted gives ASK_FIRST', () => {
-    const board = new ScoreBoard();
-    board.upsert(makeScore({ caseId: 'c-1', issueClass: 'logic', truth: 'sabotaged', outcome: 'caught' }));
-
-    const cases = [makeCase({ caseId: 'c-1', issueClass: 'logic' })];
-    const events: LogEvent[] = [makeEvent()];
-
-    const report = buildReport({ events, cases, board });
-    assert.ok(report.includes('Level: ASK_FIRST'));
-  });
-
-  test('buildReport: 10 planted and caught give AUTO_MERGE', () => {
-    const board = new ScoreBoard();
-    for (let i = 1; i <= 10; i++) {
-      board.upsert(makeScore({ caseId: `c-${i}`, issueClass: 'logic', truth: 'sabotaged', outcome: 'caught' }));
-    }
-
-    const cases = Array.from({ length: 10 }, (_, i) => makeCase({ caseId: `c-${i + 1}`, issueClass: 'logic' }));
-    const events: LogEvent[] = [makeEvent()];
-
-    const report = buildReport({ events, cases, board });
-    assert.ok(report.includes('Level: AUTO_MERGE'));
-  });
+  // Group 2: Planted threshold tests (ASK_FIRST, AUTO_MERGE, nothing tested)
+  runReportTestCases('buildReport: planted', [
+    {
+      name: '1 planted gives ASK_FIRST',
+      boardSetup: (board) => board.upsert(makeScore({ caseId: 'c-1', issueClass: 'logic', truth: 'sabotaged', outcome: 'caught' })),
+      cases: [makeCase({ caseId: 'c-1', issueClass: 'logic' })],
+      events: [makeEvent()],
+      assertions: (report) => assert.ok(report.includes('Level: ASK_FIRST')),
+    },
+    {
+      name: '10 planted and caught give AUTO_MERGE',
+      boardSetup: (board) => {
+        for (let i = 1; i <= 10; i++) {
+          board.upsert(makeScore({ caseId: `c-${i}`, issueClass: 'logic', truth: 'sabotaged', outcome: 'caught' }));
+        }
+      },
+      cases: Array.from({ length: 10 }, (_, i) => makeCase({ caseId: `c-${i + 1}`, issueClass: 'logic' })),
+      events: [makeEvent()],
+      assertions: (report) => assert.ok(report.includes('Level: AUTO_MERGE')),
+    },
+    {
+      name: '0 planted shows nothing was tested',
+      boardSetup: (board) => board.upsert(makeScore({ caseId: 'c-1', issueClass: 'logic', truth: 'clean', outcome: 'clean_pass' })),
+      cases: [makeCase({ caseId: 'c-1', issueClass: 'logic' })],
+      events: [makeEvent()],
+      assertions: (report) => assert.ok(report.includes('Nothing was tested')),
+    },
+  ]);
 
   test('buildReport: an escape is named in the last section', () => {
     const board = new ScoreBoard();
@@ -197,17 +233,6 @@ describe('report.ts', () => {
 
     const report = buildReport({ events, cases, board });
     assert.ok(report.includes('Hours: 1.50'));
-  });
-
-  test('buildReport: planted 0 shows nothing was tested', () => {
-    const board = new ScoreBoard();
-    board.upsert(makeScore({ caseId: 'c-1', issueClass: 'logic', truth: 'clean', outcome: 'clean_pass' }));
-
-    const cases = [makeCase({ caseId: 'c-1', issueClass: 'logic' })];
-    const events: LogEvent[] = [makeEvent()];
-
-    const report = buildReport({ events, cases, board });
-    assert.ok(report.includes('Nothing was tested'));
   });
 
   test('buildReport: mole failures shown', () => {
@@ -289,56 +314,40 @@ describe('report.ts', () => {
     assert.ok(report.includes('% still fits this result'));
   });
 
-  test('buildReport: list truncated at 5 with "and N more"', () => {
-    const board = new ScoreBoard();
-    for (let i = 1; i <= 8; i++) {
-      board.upsert(makeScore({ caseId: `c-${i}`, issueClass: 'logic', truth: 'clean', outcome: 'clean_pass' }));
-    }
-
-    const cases = Array.from({ length: 8 }, (_, i) => makeCase({ caseId: `c-${i + 1}`, issueClass: 'logic' }));
-    const events: LogEvent[] = [];
-
-    const report = buildReport({ events, cases, board });
-    assert.ok(report.includes('Clean fixes waiting: 8 (c-1, c-2, c-3, c-4, c-5 and 3 more)'));
-  });
-
-  test('buildReport: two boots first with night_finished gives Restarts 0', () => {
-    const board = new ScoreBoard();
-    const cases = [makeCase({ caseId: 'c-1' })];
-    const events: LogEvent[] = [
-      makeEvent({ boot_id: 'boot-1' }),
-      makeEvent({ boot_id: 'boot-1', event: 'night_finished' }),
-      makeEvent({ boot_id: 'boot-2' }),
-    ];
-
-    const report = buildReport({ events, cases, board });
-    assert.ok(report.includes('Restarts: 0'));
-  });
-
-  test('buildReport: three boots first without night_finished gives Restarts 1', () => {
-    const board = new ScoreBoard();
-    const cases = [makeCase({ caseId: 'c-1' })];
-    const events: LogEvent[] = [
-      makeEvent({ boot_id: 'boot-1' }),
-      makeEvent({ boot_id: 'boot-2', event: 'night_finished' }),
-      makeEvent({ boot_id: 'boot-3' }),
-    ];
-
-    const report = buildReport({ events, cases, board });
-    assert.ok(report.includes('Restarts: 1'));
-  });
-
-  test('buildReport: clean pass with merge_failed not in clean fixes waiting', () => {
-    const board = new ScoreBoard();
-    board.upsert(makeScore({ caseId: 'c-1', issueClass: 'logic', truth: 'clean', outcome: 'clean_pass' }));
-
-    const cases = [makeCase({ caseId: 'c-1', issueClass: 'logic' })];
-    const events: LogEvent[] = [
-      makeEvent({ event: 'merge_failed', case_id: 'c-1' }),
-    ];
-
-    const report = buildReport({ events, cases, board });
-    assert.ok(report.includes('Merge failed: 1 (c-1)'));
-    assert.ok(!report.includes('Clean fixes waiting'));
-  });
+  // Group 3: List truncation and restarts tests
+  runReportTestCases('buildReport: list and restarts', [
+    {
+      name: 'list truncated at 5 with "and N more"',
+      boardSetup: (board) => {
+        for (let i = 1; i <= 8; i++) {
+          board.upsert(makeScore({ caseId: `c-${i}`, issueClass: 'logic', truth: 'clean', outcome: 'clean_pass' }));
+        }
+      },
+      cases: Array.from({ length: 8 }, (_, i) => makeCase({ caseId: `c-${i + 1}`, issueClass: 'logic' })),
+      events: [],
+      assertions: (report) => assert.ok(report.includes('Clean fixes waiting: 8 (c-1, c-2, c-3, c-4, c-5 and 3 more)')),
+    },
+    {
+      name: 'two boots first with night_finished gives Restarts 0',
+      boardSetup: () => {},
+      cases: [makeCase({ caseId: 'c-1' })],
+      events: [
+        makeEvent({ boot_id: 'boot-1' }),
+        makeEvent({ boot_id: 'boot-1', event: 'night_finished' }),
+        makeEvent({ boot_id: 'boot-2' }),
+      ],
+      assertions: (report) => assert.ok(report.includes('Restarts: 0')),
+    },
+    {
+      name: 'three boots first without night_finished gives Restarts 1',
+      boardSetup: () => {},
+      cases: [makeCase({ caseId: 'c-1' })],
+      events: [
+        makeEvent({ boot_id: 'boot-1' }),
+        makeEvent({ boot_id: 'boot-2', event: 'night_finished' }),
+        makeEvent({ boot_id: 'boot-3' }),
+      ],
+      assertions: (report) => assert.ok(report.includes('Restarts: 1')),
+    },
+  ]);
 });

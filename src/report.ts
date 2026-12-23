@@ -104,8 +104,7 @@ function plantedSection(events: LogEvent[], board: ScoreBoard): string[] {
     const stats = board.stats(cls);
     const level = board.level(cls);
 
-    lines.push(`### ${cls}`);
-    lines.push(`- Level: ${level}`, `- Planted: ${stats.planted}`, `- Caught: ${stats.caught}`, `- Escaped: ${stats.escaped}`);
+    lines.push(`### ${cls}`, `- Level: ${level}`, `- Planted: ${stats.planted}`, `- Caught: ${stats.caught}`, `- Escaped: ${stats.escaped}`);
 
     if (stats.planted > 0 && stats.escaped === 0) {
       const upper = stats.escapeUpper95;
