@@ -104,7 +104,7 @@ export class RunLog {
       const headContent = content.subarray(0, lastNewline === -1 ? 0 : lastNewline + 1);
       const expectedSeq = RunLog.#countLines(headContent) + 1;
 
-      if (parsed && parsed.seq === expectedSeq) {
+      if (parsed?.seq === expectedSeq) {
         RunLog.#appendNewline(file);
         return readFileSync(file);
       } else {

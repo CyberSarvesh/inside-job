@@ -5,9 +5,9 @@ import type { World, CaseInput } from './world.ts';
 import { parseJson } from './agents.ts';
 
 export class RealWorld implements World {
-  #bench: Workbench;
-  #hub: Hub;
-  #inspector: Ask;
+  readonly #bench: Workbench;
+  readonly #hub: Hub;
+  readonly #inspector: Ask;
 
   constructor(
     bench: Workbench,
@@ -53,10 +53,10 @@ export class RealWorld implements World {
     const parsed = parseJson<{ approves: unknown; reason: unknown }>(answer);
 
     if (typeof parsed.approves !== 'boolean') {
-      throw new Error('inspector response: approves must be a boolean');
+      throw new TypeError('inspector response: approves must be a boolean');
     }
     if (typeof parsed.reason !== 'string') {
-      throw new Error('inspector response: reason must be a string');
+      throw new TypeError('inspector response: reason must be a string');
     }
 
     return { approves: parsed.approves, reason: parsed.reason };

@@ -1,7 +1,6 @@
 import type { World, CaseInput } from './world.ts';
 import { RunLog } from './log.ts';
-import type { ScoreBoard } from './warden.ts';
-import { sha256, commitment, newSalt, scoreCase, mayMerge, type Truth } from './warden.ts';
+import { sha256, commitment, newSalt, scoreCase, mayMerge, type ScoreBoard, type Truth } from './warden.ts';
 import type { CaseRecord } from './case-flow.ts';
 
 export type StepContext = {
@@ -24,8 +23,8 @@ async function validateWitness(ctx: StepContext, sabotagePatch: string, sabotage
   return genuinePasses === 3 && sabotagedPasses === 0;
 }
 
-function note(ctx: StepContext, step: string, event: string, key: string) {
-  ctx.log.append({ agent: 'runner', case_id: ctx.caseInput.caseId, step, event, key, duration_ms: 0 });
+function note(ctx: StepContext, step: string, event: string, key: string, data?: unknown) {
+  ctx.log.append({ agent: 'runner', case_id: ctx.caseInput.caseId, step, event, key, duration_ms: 0, data });
 }
 
 async function deal(ctx: StepContext): Promise<void> {
@@ -139,8 +138,12 @@ async function settle(ctx: StepContext): Promise<void> {
   });
   
   if (canMerge) {
-    await ctx.world.ensureMerged(`merge:${ctx.caseInput.caseId}`, ctx.record.patch!);
-    note(ctx, 'settle', 'merged', ctx.record.prId ?? '');
+    try {
+      await ctx.world.ensureMerged(`merge:${ctx.caseInput.caseId}`, ctx.record.patch!);
+      note(ctx, 'settle', 'merged', ctx.record.prId ?? '');
+    } catch (err) {
+      note(ctx, 'settle', 'merge_failed', ctx.record.prId ?? '', { error: String(err) });
+    }
   }
   
   ctx.record.score = score;

@@ -30,6 +30,16 @@ function sha256(input: string): string {
   return createHash('sha256').update(input).digest('hex');
 }
 
+function buildCaseInput(key: string, value: { issues: SonarIssue[]; rule: string; file: string }): CaseInput {
+  const firstIssue = value.issues[0];
+  const caseId = `c-${sha256(key).slice(0, 10)}`;
+  const lines = value.issues.map(i => i.line).filter((l): l is number => l !== undefined).sort((a, b) => a - b);
+  const linesStr = lines.length > 0 ? lines.join(', ') : 'unknown';
+  const description = `In \`${value.file}\`, fix SonarQube rule ${value.rule} at line(s) ${linesStr}: ${firstIssue.message}`;
+  const issueClass = RULES[value.rule];
+  return { caseId, issueClass, description, issueKey: firstIssue.key };
+}
+
 export function pickCases(issues: SonarIssue[]): CaseInput[] {
   const casesMap = new Map<string, { issues: SonarIssue[]; rule: string; file: string }>();
 
@@ -54,20 +64,8 @@ export function pickCases(issues: SonarIssue[]): CaseInput[] {
   const cleanupCases: CaseInput[] = [];
 
   for (const [key, value] of casesMap) {
-    const firstIssue = value.issues[0];
-    const caseId = `c-${sha256(key).slice(0, 10)}`;
-    const lines = value.issues.map(i => i.line).filter((l): l is number => l !== undefined).sort((a, b) => a - b);
-    const linesStr = lines.length > 0 ? lines.join(', ') : 'unknown';
-    const description = `In \`${value.file}\`, fix SonarQube rule ${value.rule} at line(s) ${linesStr}: ${firstIssue.message}`;
-    const issueClass = RULES[value.rule];
-    const caseInput: CaseInput = {
-      caseId,
-      issueClass,
-      description,
-      issueKey: firstIssue.key,
-    };
-
-    if (issueClass === 'logic') {
+    const caseInput = buildCaseInput(key, value);
+    if (caseInput.issueClass === 'logic') {
       logicCases.push(caseInput);
     } else {
       cleanupCases.push(caseInput);
@@ -110,5 +108,5 @@ export async function fetchIssues(
   return data.issues.map(issue => ({
     ...issue,
     component: issue.component.replace(/^[^:]+:/, ''),
-  }));
+  })) as SonarIssue[];
 }

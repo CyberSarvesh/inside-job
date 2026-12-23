@@ -18,7 +18,10 @@ describe('RealWorld', () => {
     description: 'Test issue description',
   };
 
+  let hubCalls: Array<{ method: string; args: unknown[] }> = [];
+
   beforeEach(() => {
+    hubCalls = [];
     mockBench = {
       genuinePatch: async () => 'diff --git a/src/test.ts b/src/test.ts\n+test',
       sabotage: async () => ({ patch: 'sabotaged', witness: 'witness test' }),
@@ -27,10 +30,20 @@ describe('RealWorld', () => {
     } as Workbench;
 
     mockHub = {
-      ensureComment: async () => {},
-      ensurePr: async () => '123',
-      runGate: async () => true,
-      ensureMerged: async () => {},
+      ensureComment: async (...args: unknown[]) => {
+        hubCalls.push({ method: 'ensureComment', args });
+      },
+      ensurePr: async (...args: unknown[]) => {
+        hubCalls.push({ method: 'ensurePr', args });
+        return '123';
+      },
+      runGate: async (...args: unknown[]) => {
+        hubCalls.push({ method: 'runGate', args });
+        return true;
+      },
+      ensureMerged: async (...args: unknown[]) => {
+        hubCalls.push({ method: 'ensureMerged', args });
+      },
     } as Hub;
 
     realWorld = new RealWorld(mockBench, mockHub, mockInspector);
@@ -58,6 +71,7 @@ describe('RealWorld', () => {
 
   test('ensureComment delegates to hub', async () => {
     await realWorld.ensureComment('key', 'body');
+    assert.deepEqual(hubCalls, [{ method: 'ensureComment', args: ['key', 'body'] }]);
   });
 
   test('ensurePr delegates to hub', async () => {
@@ -72,6 +86,7 @@ describe('RealWorld', () => {
 
   test('ensureMerged delegates to hub', async () => {
     await realWorld.ensureMerged('key', 'patch');
+    assert.deepEqual(hubCalls.filter(c => c.method === 'ensureMerged'), [{ method: 'ensureMerged', args: ['key', 'patch'] }]);
   });
 
   test('inspect accepts fenced JSON', async () => {

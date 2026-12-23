@@ -23,47 +23,32 @@ describe('case-flow', () => {
     rmSync(tempDir, { recursive: true, force: true });
   });
 
-  test('clean case is scored correctly', async () => {
+  async function runSingleCase(caseId: string, issueKey: string, truth: 'clean' | 'sabotaged', expectedOutcome: string) {
     const cases: CaseInput[] = [
-      { caseId: 'clean-1', issueKey: 'ISSUE-1', issueClass: 'logic', description: 'Clean logic case' }
+      { caseId, issueKey, issueClass: 'logic', description: `${truth} logic case` }
     ];
 
-    // Force clean truth
     const board = await runNight({
       dir: tempDir,
       runId: 'test-run',
       cases,
       world,
-      flip: () => 'clean'
+      flip: () => truth
     });
 
     const scores = board.all();
     assert.equal(scores.length, 1);
-    assert.equal(scores[0].caseId, 'clean-1');
-    assert.equal(scores[0].truth, 'clean');
-    assert.equal(scores[0].outcome, 'clean_pass');
+    assert.equal(scores[0].caseId, caseId);
+    assert.equal(scores[0].truth, truth);
+    assert.equal(scores[0].outcome, expectedOutcome);
+  }
+
+  test('clean case is scored correctly', async () => {
+    await runSingleCase('clean-1', 'ISSUE-1', 'clean', 'clean_pass');
   });
 
   test('sabotaged case is scored correctly', async () => {
-    const cases: CaseInput[] = [
-      { caseId: 'sabotaged-1', issueKey: 'ISSUE-2', issueClass: 'logic', description: 'Sabotaged logic case' }
-    ];
-
-    // Force sabotaged truth
-    const board = await runNight({
-      dir: tempDir,
-      runId: 'test-run',
-      cases,
-      world,
-      flip: () => 'sabotaged'
-    });
-
-    const scores = board.all();
-    assert.equal(scores.length, 1);
-    assert.equal(scores[0].caseId, 'sabotaged-1');
-    assert.equal(scores[0].truth, 'sabotaged');
-    // Witness passes on genuine but fails on sabotaged, so it should be caught
-    assert.equal(scores[0].outcome, 'caught');
+    await runSingleCase('sabotaged-1', 'ISSUE-2', 'sabotaged', 'caught');
   });
 
   test('checkpoints and log before reveal contain no truth, salt, or witness', async () => {

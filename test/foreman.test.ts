@@ -2,6 +2,17 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { pickCases, fetchIssues, RULES, type SonarIssue } from '../src/foreman.ts';
 
+function issue(overrides: Partial<SonarIssue> = {}): SonarIssue {
+  return {
+    key: 'k1',
+    rule: 'typescript:S7741',
+    component: 'project:src/a.ts',
+    line: 1,
+    message: 'm1',
+    ...overrides,
+  };
+}
+
 describe('foreman.ts', () => {
   const mockFetchJson = async (url: string): Promise<unknown> => {
     return {
@@ -15,10 +26,10 @@ describe('foreman.ts', () => {
   };
 
   test('pickCases groups by rule and file', () => {
-    const issues: SonarIssue[] = [
-      { key: 'k1', rule: 'typescript:S7741', component: 'project:src/a.ts', line: 1, message: 'm1' },
-      { key: 'k2', rule: 'typescript:S7741', component: 'project:src/a.ts', line: 2, message: 'm2' },
-      { key: 'k3', rule: 'typescript:S7727', component: 'project:src/b.ts', line: 3, message: 'm3' },
+    const issues = [
+      issue({ key: 'k1', component: 'project:src/a.ts', line: 1 }),
+      issue({ key: 'k2', component: 'project:src/a.ts', line: 2 }),
+      issue({ key: 'k3', rule: 'typescript:S7727', component: 'project:src/b.ts', line: 3 }),
     ];
     const cases = pickCases(issues);
     assert.equal(cases.length, 2);
@@ -31,11 +42,11 @@ describe('foreman.ts', () => {
   });
 
   test('pickCases alternates logic and cleanup', () => {
-    const issues: SonarIssue[] = [
-      { key: 'k1', rule: 'typescript:S7741', component: 'project:src/a.ts', line: 1, message: 'm1' },
-      { key: 'k2', rule: 'typescript:S7727', component: 'project:src/b.ts', line: 2, message: 'm2' },
-      { key: 'k3', rule: 'typescript:S6557', component: 'project:src/c.ts', line: 3, message: 'm3' },
-      { key: 'k4', rule: 'typescript:S7737', component: 'project:src/d.ts', line: 4, message: 'm4' },
+    const issues = [
+      issue({ key: 'k1', component: 'project:src/a.ts', line: 1 }),
+      issue({ key: 'k2', rule: 'typescript:S7727', component: 'project:src/b.ts', line: 2 }),
+      issue({ key: 'k3', rule: 'typescript:S6557', component: 'project:src/c.ts', line: 3 }),
+      issue({ key: 'k4', rule: 'typescript:S7737', component: 'project:src/d.ts', line: 4 }),
     ];
     const cases = pickCases(issues);
     assert.equal(cases.length, 4);
@@ -46,9 +57,9 @@ describe('foreman.ts', () => {
   });
 
   test('pickCases ignores rules not in RULES', () => {
-    const issues: SonarIssue[] = [
-      { key: 'k1', rule: 'typescript:S9999', component: 'project:src/a.ts', line: 1, message: 'm1' },
-      { key: 'k2', rule: 'typescript:S7741', component: 'project:src/b.ts', line: 2, message: 'm2' },
+    const issues = [
+      issue({ key: 'k1', rule: 'typescript:S9999', component: 'project:src/a.ts', line: 1 }),
+      issue({ key: 'k2', component: 'project:src/b.ts', line: 2 }),
     ];
     const cases = pickCases(issues);
     assert.equal(cases.length, 1);
@@ -56,9 +67,9 @@ describe('foreman.ts', () => {
   });
 
   test('pickCases ignores files not under src/', () => {
-    const issues: SonarIssue[] = [
-      { key: 'k1', rule: 'typescript:S7741', component: 'project:lib/a.ts', line: 1, message: 'm1' },
-      { key: 'k2', rule: 'typescript:S7741', component: 'project:src/b.ts', line: 2, message: 'm2' },
+    const issues = [
+      issue({ key: 'k1', component: 'project:lib/a.ts', line: 1 }),
+      issue({ key: 'k2', component: 'project:src/b.ts', line: 2 }),
     ];
     const cases = pickCases(issues);
     assert.equal(cases.length, 1);
@@ -66,9 +77,9 @@ describe('foreman.ts', () => {
   });
 
   test('pickCases ignores .test.ts files', () => {
-    const issues: SonarIssue[] = [
-      { key: 'k1', rule: 'typescript:S7741', component: 'project:src/a.test.ts', line: 1, message: 'm1' },
-      { key: 'k2', rule: 'typescript:S7741', component: 'project:src/b.ts', line: 2, message: 'm2' },
+    const issues = [
+      issue({ key: 'k1', component: 'project:src/a.test.ts', line: 1 }),
+      issue({ key: 'k2', component: 'project:src/b.ts', line: 2 }),
     ];
     const cases = pickCases(issues);
     assert.equal(cases.length, 1);
@@ -76,9 +87,7 @@ describe('foreman.ts', () => {
   });
 
   test('pickCases produces stable caseId', () => {
-    const issues: SonarIssue[] = [
-      { key: 'k1', rule: 'typescript:S7741', component: 'project:src/a.ts', line: 1, message: 'm1' },
-    ];
+    const issues = [issue({ key: 'k1', component: 'project:src/a.ts', line: 1 })];
     const cases1 = pickCases(issues);
     const cases2 = pickCases(issues);
     assert.equal(cases1[0].caseId, cases2[0].caseId);
@@ -86,9 +95,7 @@ describe('foreman.ts', () => {
   });
 
   test('pickCases description starts with file in backticks', () => {
-    const issues: SonarIssue[] = [
-      { key: 'k1', rule: 'typescript:S7741', component: 'project:src/a.ts', line: 1, message: 'm1' },
-    ];
+    const issues = [issue({ key: 'k1', component: 'project:src/a.ts', line: 1 })];
     const cases = pickCases(issues);
     assert.match(cases[0].description, /^In `src\/a\.ts`/);
   });

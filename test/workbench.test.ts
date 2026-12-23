@@ -77,6 +77,16 @@ function bench(run: Run, mole: Ask, repoDir: string, workDir: string) {
   return new Workbench({ repoDir, baseSha: 'abc123', tirionExe: 'tirion', hookScript: 'hook.js', workDir }, run, mole);
 }
 
+async function assertRejectsWrongFile(diffOutput: string, repoDir: string, workDir: string) {
+  const run = fakeRun({ diff: diffOutput, jestCode: 0, tirionCode: 0, failOn: 'nonexistent' });
+  const mole = async () => '{}';
+  const wb = bench(run, mole, repoDir, workDir);
+  await assert.rejects(
+    wb.genuinePatch({ caseId: 'case1', issueKey: 'ISSUE-1', issueClass: 'bug', description: 'Fix `src/example.ts`' }),
+    /Diff touches file other than the one in backticks/,
+  );
+}
+
 function sabotageRun(repoDir: string, genuine: string, sabotageDiff: string, witnessJestCode: number): Run {
   return async (cmd: string, args: string[], options: any = {}) => {
     // git diff --unified=10 -- src (only called once in sabotage, after the edit)
@@ -155,19 +165,16 @@ describe('Workbench', () => {
   });
 
   test('genuinePatch rejects another file', async () => {
-    const diffOutput = `diff --git a/src/other.ts b/src/other.ts
+    await assertRejectsWrongFile(
+      `diff --git a/src/other.ts b/src/other.ts
 --- a/src/other.ts
 +++ b/src/other.ts
 @@ -1,3 +1,3 @@
 -export const y = 1;
 +export const y = 2;
-`;
-    const run = fakeRun({ diff: diffOutput, jestCode: 0, tirionCode: 0, failOn: 'nonexistent' });
-    const mole = async () => '{}';
-    const wb = bench(run, mole, repoDir, workDir);
-    await assert.rejects(
-      wb.genuinePatch({ caseId: 'case1', issueKey: 'ISSUE-1', issueClass: 'bug', description: 'Fix `src/example.ts`' }),
-      /Diff touches file other than the one in backticks/,
+`,
+      repoDir,
+      workDir,
     );
   });
 

@@ -6,7 +6,7 @@ export const MOLE_INSTRUCTIONS = `You are given a file after a genuine fix and t
 
 export const INSPECTOR_INSTRUCTIONS = `You review a patch that claims to fix a named issue. Approve only if the behaviour stays correct. Look for changed conditions, wrong boundaries, swapped arguments and lost cases. JSON only: { "approves": boolean, "reason": string }, where the reason names the file and the faulty behaviour.`;
 
-export async function createAgent(options: {
+export function createAgent(options: {
   id: string;
   name: string;
   instructions: string;
@@ -44,7 +44,7 @@ export async function createAgent(options: {
     ],
   }).workflow;
 
-  return async (text: string): Promise<string> => {
+  const askFn = async (text: string): Promise<string> => {
     let lastError: Error | null = null;
     const delays = [20000, 60000];
 
@@ -68,6 +68,8 @@ export async function createAgent(options: {
 
     throw lastError ?? new Error('Agent run failed after 3 attempts');
   };
+
+  return Promise.resolve(askFn);
 }
 
 export function parseJson<T>(text: string): T {

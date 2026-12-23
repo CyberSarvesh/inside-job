@@ -1,71 +1,66 @@
 import { loadJson, saveAtomic } from './log.ts';
 import type { CaseInput } from './world.ts';
 import { mkdirSync, readFileSync, writeFileSync, openSync, rmSync, writeSync, closeSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { join, resolve, sep, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs as parseArgsUtil } from 'node:util';
+
+const __filename = fileURLToPath(import.meta.url);
+export const ROOT = dirname(dirname(__filename));
 
 export function parseArgs(argv: string[]): {
   run: string;
   hours: number;
   max: number | undefined;
   rounds: number;
-  dir: string;
 } {
   const args = argv.slice(2);
-  let run = '';
-  let hours = 7;
-  let max: number | undefined;
-  let rounds = 3;
-  const __filename = fileURLToPath(import.meta.url);
-  let dir = dirname(dirname(__filename));
+  const result = parseArgsUtil({
+    args,
+    options: {
+      run: { type: 'string', short: 'r' },
+      hours: { type: 'string', short: 'h' },
+      max: { type: 'string', short: 'm' },
+      rounds: { type: 'string', short: 'n' },
+    },
+    strict: true,
+    allowPositionals: false,
+  });
 
-  for (let i = 0; i < args.length; i++) {
-    const arg = args[i];
-    if (arg === '--run') {
-      i++;
-      if (i >= args.length) throw new Error('--run requires a value');
-      run = args[i];
-      if (!/^[A-Za-z0-9_-]+$/.test(run)) {
-        throw new Error('--run must contain only letters, digits, hyphen, underscore');
-      }
-    } else if (arg === '--hours') {
-      i++;
-      if (i >= args.length) throw new Error('--hours requires a value');
-      const val = Number(args[i]);
-      if (!Number.isFinite(val) || val <= 0) {
-        throw new Error('--hours must be above 0');
-      }
-      hours = val;
-    } else if (arg === '--max') {
-      i++;
-      if (i >= args.length) throw new Error('--max requires a value');
-      const val = Number(args[i]);
-      if (!Number.isInteger(val) || val <= 0) {
-        throw new Error('--max must be a positive integer');
-      }
-      max = val;
-    } else if (arg === '--rounds') {
-      i++;
-      if (i >= args.length) throw new Error('--rounds requires a value');
-      const val = Number(args[i]);
-      if (!Number.isInteger(val) || val <= 0) {
-        throw new Error('--rounds must be a positive integer');
-      }
-      rounds = val;
-    } else if (arg === '--dir') {
-      i++;
-      if (i >= args.length) throw new Error('--dir requires a value');
-      dir = args[i];
-    } else {
-      throw new Error(`Unknown argument: ${arg}`);
-    }
-  }
-
+  const run = result.values.run;
   if (!run) {
     throw new Error('--run is required');
   }
+  if (!/^[A-Za-z0-9_-]+$/.test(run)) {
+    throw new Error('--run must contain only letters, digits, hyphen, underscore');
+  }
 
-  return { run, hours, max, rounds, dir };
+  const hours = positiveNumber('hours', result.values.hours, 7);
+  const max = result.values.max !== undefined ? positiveInteger('max', result.values.max) : undefined;
+  const rounds = positiveInteger('rounds', result.values.rounds, 3);
+
+  return { run, hours, max, rounds };
+}
+
+function positiveNumber(name: string, value: string | undefined, defaultValue: number): number {
+  if (value === undefined) return defaultValue;
+  const num = Number(value);
+  if (!Number.isFinite(num) || num <= 0) {
+    throw new Error(`--${name} must be above 0`);
+  }
+  return num;
+}
+
+function positiveInteger(name: string, value: string | undefined, defaultValue?: number): number {
+  if (value === undefined) {
+    if (defaultValue !== undefined) return defaultValue;
+    throw new Error(`--${name} requires a value`);
+  }
+  const num = Number(value);
+  if (!Number.isInteger(num) || num <= 0) {
+    throw new Error(`--${name} must be a positive integer`);
+  }
+  return num;
 }
 
 export function planCases(picked: CaseInput[], rounds: number, max: number | undefined, run: string): CaseInput[] {
@@ -103,6 +98,18 @@ export async function loadPlan(
   return plan;
 }
 
+function isAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    if (e instanceof Error && (e as NodeJS.ErrnoException).code === 'ESRCH') {
+      return false;
+    }
+    throw e;
+  }
+}
+
 function writeLockFile(file: string): void {
   const fd = openSync(file, 'wx');
   writeSync(fd, String(process.pid));
@@ -118,15 +125,12 @@ export function takeLock(file: string): () => void {
       const pidStr = readFileSync(file, 'utf8');
       const pid = Number(pidStr);
       if (!Number.isNaN(pid)) {
-        try {
-          process.kill(pid, 0);
+        if (isAlive(pid)) {
           throw new Error('already running');
-        } catch (e) {
-          if (e instanceof Error && e.message === 'already running') throw e;
-          // process is dead, remove old file and create new
-          rmSync(file, { force: true });
-          writeLockFile(file);
         }
+        // process is dead, remove old file and create new
+        rmSync(file, { force: true });
+        writeLockFile(file);
       } else {
         // Invalid PID, remove and create new
         rmSync(file, { force: true });
@@ -145,4 +149,13 @@ export function takeLock(file: string): () => void {
       }
     } catch {}
   };
+}
+
+export function stateFolder(run: string): string {
+  const base = resolve(ROOT, 'state');
+  const folder = resolve(base, run);
+  if (!folder.startsWith(base + sep)) {
+    throw new Error('run escapes state directory');
+  }
+  return folder;
 }

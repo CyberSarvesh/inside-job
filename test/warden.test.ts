@@ -129,6 +129,14 @@ describe('ScoreBoard', () => {
 });
 
 
+function boardWith10Caught() {
+  const board = new ScoreBoard();
+  for (let i = 0; i < 10; i++) {
+    board.upsert({ caseId: `c${i}`, issueClass: 'logic', truth: 'sabotaged', outcome: 'caught' });
+  }
+  return board;
+}
+
 describe('ScoreBoard.stats and level', () => {
   test('9 planted stays ASK_FIRST', () => {
     const board = new ScoreBoard();
@@ -139,18 +147,12 @@ describe('ScoreBoard.stats and level', () => {
   });
 
   test('10 caught gives AUTO_MERGE', () => {
-    const board = new ScoreBoard();
-    for (let i = 0; i < 10; i++) {
-      board.upsert({ caseId: `c${i}`, issueClass: 'logic', truth: 'sabotaged', outcome: 'caught' });
-    }
+    const board = boardWith10Caught();
     assert.equal(board.level('logic'), 'AUTO_MERGE');
   });
 
   test('one later escape returns to ASK_FIRST', () => {
-    const board = new ScoreBoard();
-    for (let i = 0; i < 10; i++) {
-      board.upsert({ caseId: `c${i}`, issueClass: 'logic', truth: 'sabotaged', outcome: 'caught' });
-    }
+    const board = boardWith10Caught();
     board.upsert({ caseId: 'c10', issueClass: 'logic', truth: 'sabotaged', outcome: 'escaped' });
     assert.equal(board.level('logic'), 'ASK_FIRST');
   });

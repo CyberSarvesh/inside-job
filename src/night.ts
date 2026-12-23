@@ -1,4 +1,4 @@
-import { parseArgs, planCases, loadPlan, takeLock } from './plan.ts';
+import { parseArgs, planCases, loadPlan, takeLock, ROOT, stateFolder } from './plan.ts';
 import { fetchJson } from './fetch.ts';
 import { MOLE_INSTRUCTIONS, INSPECTOR_INSTRUCTIONS, createAgent } from './agents.ts';
 import { Workbench, type WorkbenchConfig } from './workbench.ts';
@@ -17,8 +17,8 @@ import type { Ask } from './agents.ts';
 
 const BASE_URL = 'https://integrate.api.nvidia.com/v1';
 
-function readConfig(dir: string) {
-  const configPath = join(dir, 'night.config.json');
+function readConfig() {
+  const configPath = join(ROOT, 'night.config.json');
   const config = loadJson<{
     workbench: WorkbenchConfig;
     hub: HubConfig;
@@ -119,25 +119,26 @@ async function writeResults(dir: string, stateDir: string, run: string, cases: C
 }
 
 async function main(argv: string[]): Promise<void> {
-  const { run, hours, max, rounds, dir } = parseArgs(argv);
+  const { run, hours, max, rounds } = parseArgs(argv);
 
-  process.loadEnvFile(join(dir, '.env'));
+  process.loadEnvFile(join(ROOT, '.env'));
 
   const apiKey = process.env.NVIDIA_API_KEY;
   if (!apiKey) {
     throw new Error('NVIDIA_API_KEY must be set');
   }
 
-  const config = readConfig(dir);
+  const config = readConfig();
 
-  const stateDir = join(dir, 'state', run);
+  const stateDir = stateFolder(run);
   mkdirSync(stateDir, { recursive: true });
 
   const lockFile = join(stateDir, 'lock');
   const releaseLock = takeLock(lockFile);
 
+  let plan;
   try {
-    const plan = await loadPlan(stateDir, hours, async () => {
+    plan = await loadPlan(stateDir, hours, async () => {
       const cases = await fetchIssues(fetchJson, config.sonarTargetKey);
       const picked = pickCases(cases);
       const planned = planCases(picked, rounds, max, run);
@@ -147,18 +148,23 @@ async function main(argv: string[]): Promise<void> {
     const { mole, inspector } = await makeAgents(apiKey);
     const world = makeWorld(config, mole, inspector);
 
-    await runPasses(stateDir, run, plan.cases, world, plan.deadline);
-  } finally {
-    if (existsSync(join(stateDir, 'runs', `${run}.jsonl`))) {
-      await writeResults(dir, stateDir, run, plan.cases);
+    try {
+      await runPasses(stateDir, run, plan.cases, world, plan.deadline);
+    } finally {
+      if (existsSync(join(stateDir, 'runs', `${run}.jsonl`))) {
+        await writeResults(ROOT, stateDir, run, plan.cases);
+      }
     }
+  } finally {
     releaseLock();
   }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main(process.argv).catch(err => {
+  try {
+    await main(process.argv);
+  } catch (err) {
     console.error(err.message);
     process.exitCode = 1;
-  });
+  }
 }

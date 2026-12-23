@@ -1,6 +1,6 @@
 import { mkdtempSync, rmSync, readFileSync, writeSync, openSync, fsyncSync, closeSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, sep, resolve, basename } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { runNight } from './case-flow.ts';
@@ -8,13 +8,25 @@ import { FakeWorld } from './fake-world.ts';
 import { type Truth } from './warden.ts';
 import { verifyLog, loadJson } from './log.ts';
 import type { CaseInput } from './world.ts';
-import type { LogEvent } from './log.ts';
+
+function drillFolder(name: string): string {
+  if (!/^drill-[A-Za-z0-9]+$/.test(name)) {
+    throw new Error(`Invalid folder name: ${name}`);
+  }
+  const full = resolve(tmpdir(), name);
+  const allowed = resolve(tmpdir()) + sep;
+  if (!full.startsWith(allowed)) {
+    throw new Error(`Path traversal attempt: ${name}`);
+  }
+  return full;
+}
 
 const isChild = process.argv[2] === '--child';
 
 if (isChild) {
-  const dir = process.argv[3];
+  const name = process.argv[3];
   const killPoint = process.argv[4];
+  const dir = drillFolder(name);
   await runChildNight(dir, killPoint);
   process.exit(0);
 }
@@ -100,28 +112,24 @@ function getFixedKillPoints(): string[] {
   ];
 }
 
+function readLines(file: string): string[] {
+  try {
+    return readFileSync(file, 'utf8').split('\n').filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
 function runChild(thisFile: string, tempDir: string, killPoint: string): { killed: boolean; status: number | null; signal: NodeJS.Signals | null; stderr: string; linesBefore: number; linesAfter: number } {
   const killsFile = join(tempDir, 'kills.txt');
-  let linesBefore = 0;
-  try {
-    const content = readFileSync(killsFile, 'utf8');
-    linesBefore = content.split('\n').filter(l => l).length;
-  } catch {
-    linesBefore = 0;
-  }
+  const linesBefore = readLines(killsFile).length;
 
-  const result = spawnSync(process.execPath, [thisFile, '--child', tempDir, killPoint], { 
+  const result = spawnSync(process.execPath, [thisFile, '--child', basename(tempDir), killPoint], { 
     cwd: process.cwd(),
     stdio: ['ignore', 'pipe', 'pipe']
   });
 
-  let linesAfter = 0;
-  try {
-    const content = readFileSync(killsFile, 'utf8');
-    linesAfter = content.split('\n').filter(l => l).length;
-  } catch {
-    linesAfter = 0;
-  }
+  const linesAfter = readLines(killsFile).length;
 
   const killed = result.status !== 0 && linesAfter > linesBefore;
   const stderr = result.stderr?.toString() ?? '';
@@ -166,8 +174,7 @@ function verifyGitHubData(githubFile: string, cases: CaseInput[]): { duplicatePR
   return { duplicatePRs, duplicateComments, commitComments, revealComments, prCount: prKeys.size, sabotagedMerges };
 }
 
-function verifyLogSteps(logFile: string): number {
-  const logLines = readFileSync(logFile, 'utf8').split('\n').filter(l => l).map(l => JSON.parse(l));
+function countRepeatedSteps(logLines: { case_id: string; step: string; event: string }[]): number {
   const stepStarted = new Map<string, number>();
   const stepCheckpointed = new Map<string, number>();
   let repeatedSteps = 0;
@@ -186,6 +193,11 @@ function verifyLogSteps(logFile: string): number {
   return repeatedSteps;
 }
 
+function verifyLogSteps(logFile: string): number {
+  const logLines = readLines(logFile).map(l => JSON.parse(l));
+  return countRepeatedSteps(logLines);
+}
+
 async function verifyLostCases(wardenDir: string, cases: CaseInput[]): Promise<number> {
   let lostCases = 0;
   for (const c of cases) {
@@ -197,8 +209,8 @@ async function verifyLostCases(wardenDir: string, cases: CaseInput[]): Promise<n
   return lostCases;
 }
 
-async function verifyTruthKept(githubFile: string): Promise<{ truthKept: boolean; afterKills: number }> {
-  const githubData = readFileSync(githubFile, 'utf8').split('\n').filter(l => l).map(l => JSON.parse(l));
+function verifyTruthKept(githubFile: string): { truthKept: boolean; afterKills: number } {
+  const githubData = readLines(githubFile).map(l => JSON.parse(l));
   const revealComments = githubData.filter(e => e.kind === 'comment' && e.key.startsWith('reveal:'));
   let truthKept = true;
   for (const entry of revealComments) {
@@ -250,7 +262,7 @@ async function main(): Promise<void> {
   const wardenDir = join(tempDir, '.warden');
   
   // Run child once more without a kill point
-  const noKillResult = spawnSync(process.execPath, [thisFile, '--child', tempDir], { stdio: ['ignore', 'pipe', 'pipe'] });
+  const noKillResult = spawnSync(process.execPath, [thisFile, '--child', basename(tempDir)], { stdio: ['ignore', 'pipe', 'pipe'] });
   if (noKillResult.status !== 0) {
     console.error(noKillResult.stderr?.toString() ?? '');
     console.log('Drill failed');

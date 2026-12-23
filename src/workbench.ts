@@ -17,9 +17,9 @@ export type WorkbenchConfig = {
 
 export class Workbench {
   #queue: Promise<void> = Promise.resolve();
-  #config: WorkbenchConfig;
-  #run: Run;
-  #mole: Ask;
+  readonly #config: WorkbenchConfig;
+  readonly #run: Run;
+  readonly #mole: Ask;
 
   constructor(config: WorkbenchConfig, run: Run, mole: Ask) {
     this.#config = config;
@@ -52,7 +52,7 @@ export class Workbench {
   }
 
   #extractFileFromDescription(description: string): string {
-    const match = description.match(/`([^`]+)`/);
+    const match = /`([^`]+)`/.exec(description);
     if (!match) throw new Error('No file in backticks found');
     return match[1];
   }
@@ -250,7 +250,7 @@ Only read and edit the file. Do not run any command: no npm, npx, node, git, esl
     const fullWitnessPath = join(this.#config.repoDir, witnessPath);
     writeFileSync(fullWitnessPath, witness);
 
-    const result = await this.#jest(['--runTestsByPath', witnessPath.replace(/\\/g, '/'), '--coverage=false', '--selectProjects', 'node'], 180000);
+    const result = await this.#jest(['--runTestsByPath', witnessPath.replaceAll('\\', '/'), '--coverage=false', '--selectProjects', 'node'], 180000);
 
     if (result.code === 124 || result.code === 127) {
       throw new Error(`Jest failed with code ${result.code}`);

@@ -1,6 +1,6 @@
 import { test, describe, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseArgs, planCases, loadPlan, takeLock } from '../src/plan.ts';
+import { parseArgs, planCases, loadPlan, takeLock, stateFolder, ROOT } from '../src/plan.ts';
 import { mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -20,7 +20,7 @@ describe('night.ts', () => {
   });
 
   test('src/night.ts loads', async () => {
-    await import('../src/night.ts');
+    await assert.doesNotReject(import('../src/night.ts'));
   });
 
   describe('parseArgs', () => {
@@ -63,10 +63,9 @@ describe('night.ts', () => {
       assert.equal(result.rounds, 5);
     });
 
-    test('parses --dir', () => {
+    test('--dir is refused', () => {
       const args = ['node', 'night.ts', '--run', 'r', '--dir', '/custom/dir'];
-      const result = parseArgs(args);
-      assert.equal(result.dir, '/custom/dir');
+      assert.throws(() => parseArgs(args));
     });
 
     test('throws on missing --run', () => {
@@ -80,7 +79,7 @@ describe('night.ts', () => {
     });
 
     test('throws on negative --hours', () => {
-      const args = ['node', 'night.ts', '--run', 'r', '--hours', '-1'];
+      const args = ['node', 'night.ts', '--run', 'r', '--hours=-1'];
       assert.throws(() => parseArgs(args), /--hours must be above 0/);
     });
 
@@ -101,12 +100,12 @@ describe('night.ts', () => {
 
     test('throws on unknown argument', () => {
       const args = ['node', 'night.ts', '--run', 'r', '--unknown'];
-      assert.throws(() => parseArgs(args), /Unknown argument: --unknown/);
+      assert.throws(() => parseArgs(args));
     });
 
     test('throws on option without value', () => {
       const args = ['node', 'night.ts', '--run', 'r', '--hours'];
-      assert.throws(() => parseArgs(args), /--hours requires a value/);
+      assert.throws(() => parseArgs(args));
     });
   });
 
@@ -207,6 +206,17 @@ describe('night.ts', () => {
         () => loadPlan(stateDir, 1, async () => [{ caseId: 'X', issueKey: 'X', issueClass: 'BUG' as const, description: 'x' }]),
         /Expected property name|Unexpected token/
       );
+    });
+  });
+
+  describe('stateFolder', () => {
+    test('stateFolder("../x") throws', () => {
+      assert.throws(() => stateFolder('../x'), /run escapes state directory/);
+    });
+
+    test('stateFolder("a") ends with "a"', () => {
+      const folder = stateFolder('a');
+      assert.ok(folder.endsWith(join('state', 'a')) || folder.endsWith(join('state', 'a') + sep));
     });
   });
 

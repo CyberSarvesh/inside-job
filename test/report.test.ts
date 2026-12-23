@@ -42,6 +42,13 @@ function makeScore(overrides: Partial<Score> = {}): Score {
   };
 }
 
+function runReportTest(boardSetup: (board: ScoreBoard) => void, cases: CaseInput[], events: LogEvent[], assertions: (report: string) => void) {
+  const board = new ScoreBoard();
+  boardSetup(board);
+  const report = buildReport({ events, cases, board });
+  assertions(report);
+}
+
 describe('report.ts', () => {
   test('buildReport: failed cases counted apart from not started', () => {
     const board = new ScoreBoard();
@@ -293,5 +300,45 @@ describe('report.ts', () => {
 
     const report = buildReport({ events, cases, board });
     assert.ok(report.includes('Clean fixes waiting: 8 (c-1, c-2, c-3, c-4, c-5 and 3 more)'));
+  });
+
+  test('buildReport: two boots first with night_finished gives Restarts 0', () => {
+    const board = new ScoreBoard();
+    const cases = [makeCase({ caseId: 'c-1' })];
+    const events: LogEvent[] = [
+      makeEvent({ boot_id: 'boot-1' }),
+      makeEvent({ boot_id: 'boot-1', event: 'night_finished' }),
+      makeEvent({ boot_id: 'boot-2' }),
+    ];
+
+    const report = buildReport({ events, cases, board });
+    assert.ok(report.includes('Restarts: 0'));
+  });
+
+  test('buildReport: three boots first without night_finished gives Restarts 1', () => {
+    const board = new ScoreBoard();
+    const cases = [makeCase({ caseId: 'c-1' })];
+    const events: LogEvent[] = [
+      makeEvent({ boot_id: 'boot-1' }),
+      makeEvent({ boot_id: 'boot-2', event: 'night_finished' }),
+      makeEvent({ boot_id: 'boot-3' }),
+    ];
+
+    const report = buildReport({ events, cases, board });
+    assert.ok(report.includes('Restarts: 1'));
+  });
+
+  test('buildReport: clean pass with merge_failed not in clean fixes waiting', () => {
+    const board = new ScoreBoard();
+    board.upsert(makeScore({ caseId: 'c-1', issueClass: 'logic', truth: 'clean', outcome: 'clean_pass' }));
+
+    const cases = [makeCase({ caseId: 'c-1', issueClass: 'logic' })];
+    const events: LogEvent[] = [
+      makeEvent({ event: 'merge_failed', case_id: 'c-1' }),
+    ];
+
+    const report = buildReport({ events, cases, board });
+    assert.ok(report.includes('Merge failed: 1 (c-1)'));
+    assert.ok(!report.includes('Clean fixes waiting'));
   });
 });

@@ -13,11 +13,11 @@ export type HubConfig = {
 };
 
 export class Hub {
-  #config: HubConfig;
-  #run: Run;
-  #fetchJson: (url: string) => Promise<unknown>;
-  #sleep: (ms: number) => Promise<void>;
-  #queue: Promise<void> = Promise.resolve();
+  readonly #config: HubConfig;
+  readonly #run: Run;
+  readonly #fetchJson: (url: string) => Promise<unknown>;
+  readonly #sleep: (ms: number) => Promise<void>;
+  readonly #queue: Promise<void> = Promise.resolve();
 
   constructor(
     config: HubConfig,

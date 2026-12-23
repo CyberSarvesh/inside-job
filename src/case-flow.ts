@@ -1,5 +1,5 @@
 import { AgentWorkflowRunner, OmegaRuntime, ProviderRegistry, ToolRegistry, defineWorkflow, inputStep, outputStep, tool, toolStep } from '@future-agi/omega-core';
-import { sha256, flipCoin, newSalt, type Truth, type Secret, type Verdicts, type Score, ScoreBoard, commitment, mayMerge, type Level, type IssueClass } from './warden.ts';
+import { flipCoin, ScoreBoard, type Truth, type Verdicts, type Score } from './warden.ts';
 import { RunLog, saveAtomic, loadJson } from './log.ts';
 import type { World, CaseInput } from './world.ts';
 import { STEPS, type StepContext } from './steps.ts';
@@ -35,17 +35,27 @@ export type Checkpoint = {
   completedNodeIds: string[];
 };
 
-function buildTools(
-  caseInput: CaseInput,
-  record: CaseRecord,
-  world: World,
-  log: RunLog,
-  board: ScoreBoard,
-  flipFn: (caseId: string) => Truth,
-  hook: Hook | undefined,
-  recordPath: string,
-  startedAt: Map<string, number>
-): ToolRegistry {
+function buildTools({
+  caseInput,
+  record,
+  world,
+  log,
+  board,
+  flipFn,
+  hook,
+  recordPath,
+  startedAt
+}: {
+  caseInput: CaseInput;
+  record: CaseRecord;
+  world: World;
+  log: RunLog;
+  board: ScoreBoard;
+  flipFn: (caseId: string) => Truth;
+  hook: Hook | undefined;
+  recordPath: string;
+  startedAt: Map<string, number>;
+}): ToolRegistry {
   const tools = new ToolRegistry();
   
   for (const stepDef of STEPS) {
@@ -150,12 +160,12 @@ async function runCase(
   const completedSteps = new Set<string>(checkpoint?.completedNodeIds?.map(id => id.replace('nodes.', '')) ?? []);
   const startedAt = new Map<string, number>();
   
-  const tools = buildTools(c, record, o.world, o.log, o.board, o.flip, o.hook, recordPath, startedAt);
+  const tools = buildTools({ caseInput: c, record, world: o.world, log: o.log, board: o.board, flipFn: o.flip, hook: o.hook, recordPath, startedAt });
   const workflow = buildWorkflow();
   const runner = new AgentWorkflowRunner({
     runtime: new OmegaRuntime({ tools, providers: new ProviderRegistry() }),
     agents: [],
-    onEvent: async (e) => {
+    onEvent: (e) => {
       if (e.kind === 'workflow.checkpointed') {
         const cp = e.checkpoint as Checkpoint;
         saveAtomic(checkpointPath, cp);
@@ -226,7 +236,7 @@ export async function runNight(o: {
   return board;
 }
 
-export async function boardFromRecords(dir: string, cases: CaseInput[]): Promise<ScoreBoard> {
+export function boardFromRecords(dir: string, cases: CaseInput[]): Promise<ScoreBoard> {
   const board = new ScoreBoard();
   const wardenDir = `${dir}/.warden`;
   
