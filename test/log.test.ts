@@ -6,6 +6,15 @@ import { join } from 'node:path';
 import { RunLog, verifyLog, saveAtomic, loadJson } from '../src/log.ts';
 
 
+// Helper: open a log, append n events, close
+function openAppendClose(logFile: string, runId: string, n: number, baseAgent = 'a', baseCase = 'c1') {
+  const log = new RunLog(logFile, runId);
+  for (let i = 1; i <= n; i++) {
+    log.append({ agent: baseAgent, case_id: baseCase, step: `s${i}`, event: `e${i}` });
+  }
+  log.close();
+}
+
 describe('RunLog', () => {
   let tempDir: string;
   let logFile: string;
@@ -20,10 +29,7 @@ describe('RunLog', () => {
   });
 
   test('chain verifies for valid log', () => {
-    const log = new RunLog(logFile, 'run-1');
-    log.append({ agent: 'a', case_id: 'c1', step: 's1', event: 'e1' });
-    log.append({ agent: 'a', case_id: 'c1', step: 's2', event: 'e2' });
-    log.close();
+    openAppendClose(logFile, 'run-1', 2);
 
     const result = verifyLog(logFile);
     assert.equal(result.ok, true);
@@ -31,10 +37,7 @@ describe('RunLog', () => {
   });
 
   test('edited line fails verification', () => {
-    const log = new RunLog(logFile, 'run-1');
-    log.append({ agent: 'a', case_id: 'c1', step: 's1', event: 'e1' });
-    log.append({ agent: 'a', case_id: 'c1', step: 's2', event: 'e2' });
-    log.close();
+    openAppendClose(logFile, 'run-1', 2);
 
     const content = readFileSync(logFile, 'utf8');
     const lines = content.trim().split('\n');
@@ -47,10 +50,7 @@ describe('RunLog', () => {
   });
 
   test('reopening continues seq with new boot_id', () => {
-    const log1 = new RunLog(logFile, 'run-1');
-    log1.append({ agent: 'a', case_id: 'c1', step: 's1', event: 'e1' });
-    log1.append({ agent: 'a', case_id: 'c1', step: 's2', event: 'e2' });
-    log1.close();
+    openAppendClose(logFile, 'run-1', 2);
 
     const log2 = new RunLog(logFile, 'run-1');
     const event = log2.append({ agent: 'a', case_id: 'c1', step: 's3', event: 'e3' });
@@ -70,9 +70,7 @@ describe('RunLog', () => {
   });
 
   test('partial last line is repaired (Fault A)', () => {
-    const log = new RunLog(logFile, 'run-1');
-    log.append({ agent: 'a', case_id: 'c1', step: 's1', event: 'e1' });
-    log.close();
+    openAppendClose(logFile, 'run-1', 1);
 
     // Simulate killed mid-write by appending partial JSON (no newline)
     const fd = openSync(logFile, 'a');

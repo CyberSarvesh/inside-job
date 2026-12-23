@@ -68,58 +68,51 @@ export class RunLog {
     this.#prevHash = lastPrevHash;
   }
 
-  static #repairTail(file: string): Buffer {
-    // Read file as Buffer, treat missing as empty
-    let content: Buffer;
+  static #readFileOrEmpty(file: string): Buffer {
     try {
-      content = readFileSync(file);
+      return readFileSync(file);
     } catch (e: unknown) {
       const err = e as NodeJS.ErrnoException;
       if (err.code === 'ENOENT') {
-        content = Buffer.alloc(0);
-      } else {
-        throw err;
+        return Buffer.alloc(0);
       }
+      throw err;
     }
+  }
 
-    // Find last newline byte
-    let lastNewline = -1;
+  static #findLastNewline(content: Buffer): number {
     for (let i = content.length - 1; i >= 0; i--) {
       if (content[i] === 0x0a) {
-        lastNewline = i;
-        break;
+        return i;
       }
     }
+    return -1;
+  }
 
-    // Tail is whatever follows the last newline
+  static #countLines(content: Buffer): number {
+    return content.toString('utf8').split('\n').filter(l => l.length > 0).length;
+  }
+
+  static #repairTail(file: string): Buffer {
+    const content = RunLog.#readFileOrEmpty(file);
+    const lastNewline = RunLog.#findLastNewline(content);
     const tail = lastNewline === -1 ? content : content.subarray(lastNewline + 1);
 
     if (tail.length > 0) {
       const tailStr = tail.toString('utf8');
       const parsed = parseJsonLine(tailStr);
-      const expectedSeq = (content.subarray(0, lastNewline === -1 ? 0 : lastNewline + 1).toString('utf8').split('\n').filter(l => l.length > 0).length) + 1;
-      
+      const headContent = content.subarray(0, lastNewline === -1 ? 0 : lastNewline + 1);
+      const expectedSeq = RunLog.#countLines(headContent) + 1;
+
       if (parsed && parsed.seq === expectedSeq) {
-        // Complete valid JSON with next expected seq - append missing newline byte
-        const fd = openSync(file, 'a');
-        try {
-          writeSync(fd, '\n');
-          fsyncSync(fd);
-        } finally {
-          closeSync(fd);
-        }
-        content = readFileSync(file);
+        RunLog.#appendNewline(file);
+        return readFileSync(file);
       } else {
-        // Truncate to just after last newline (to 0 if none)
-        const truncatePos = lastNewline === -1 ? 0 : lastNewline + 1;
-        const fd = openSync(file, 'r+');
-        ftruncateSync(fd, truncatePos);
-        closeSync(fd);
-        content = readFileSync(file);
+        RunLog.#truncateAt(file, lastNewline);
+        return readFileSync(file);
       }
     }
 
-    // Verify log after repair
     if (content.length > 0) {
       const verification = verifyLog(file);
       if (!verification.ok) {
@@ -128,6 +121,23 @@ export class RunLog {
     }
 
     return content;
+  }
+
+  static #appendNewline(file: string): void {
+    const fd = openSync(file, 'a');
+    try {
+      writeSync(fd, '\n');
+      fsyncSync(fd);
+    } finally {
+      closeSync(fd);
+    }
+  }
+
+  static #truncateAt(file: string, lastNewline: number): void {
+    const truncatePos = lastNewline === -1 ? 0 : lastNewline + 1;
+    const fd = openSync(file, 'r+');
+    ftruncateSync(fd, truncatePos);
+    closeSync(fd);
   }
 
   append(entry: {

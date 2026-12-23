@@ -8,7 +8,9 @@
     "node": ">=22.18.0"
   },
   "scripts": {
-    "test": "node --test \"test/**/*.test.ts\""
+    "test": "node --test \"test/**/*.test.ts\"",
+    "drill": "node src/drill.ts",
+    "night": "node src/night.ts"
   },
   "dependencies": {
     "@future-agi/omega-core": "1.4.2"
