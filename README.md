@@ -7,6 +7,8 @@ Built for the Night Shift hackathon (WeMakeDevs, Sonar, Future AGI).
 
 [![Quality gate](https://sonarcloud.io/api/project_badges/measure?project=CyberSarvesh_inside-job&metric=alert_status)](https://sonarcloud.io/summary/overall?id=CyberSarvesh_inside-job)
 
+**[Watch the 3-minute demo](https://youtu.be/zeCDqB-gqKo)**
+
 ## The idea
 
 Passing checks do not prove a change is good. The checks may be too weak to notice. So we test the checks:
@@ -108,7 +110,7 @@ If the process dies, the script starts it again and the crew continues from its 
 - **Tirion** wrote the code in `src/` and `test/`, and is the Fixer in the crew.
 - **Omega** (`@future-agi/omega-core`) runs the case workflow, the Mole and the Inspector.
 - **SonarQube Cloud** supplies the backlog, judges each case and checks this repo with an unchanged gate.
-- **Claude Code** planned, reviewed and committed. It also wrote the scripts, CI and docs.
+- **Claude Code** planned, reviewed and committed. It also wrote the scripts, CI and docs, and edited the demo video from real recordings. The voice is human.
 - **Kiro** (through KiroCrew) ran a setup check and drafted the Omega notes.
 
 Decisions and results, including failures, are in [docs/STATUS.md](docs/STATUS.md). Every task given to Tirion is in [docs/tasks](docs/tasks).

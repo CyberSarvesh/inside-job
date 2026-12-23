@@ -8,7 +8,7 @@
 - [x] `node src/verify.ts --run <name>` checks commitments
 - [x] runs/ holds a log of at least 6 unattended hours (night-1: 8.19 hours, verified)
 - [x] README: results of the run
-- [ ] Demo video, 3 minutes or less
+- [x] Demo video, 3 minutes or less: https://youtu.be/zeCDqB-gqKo
 - [ ] Feedback form filled from docs/FEEDBACK.md
 - [ ] No secrets in git history (check again before submitting)
 - [ ] Optional: X and LinkedIn posts, star Omega
