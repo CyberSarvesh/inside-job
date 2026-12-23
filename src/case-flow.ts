@@ -196,7 +196,6 @@ async function runCase(
   
   if (result && result.status !== 'succeeded') {
     logCaseFailed(o.log, c.caseId, result.error ?? 'workflow did not succeed', record.prId);
-    return;
   }
 }
 
