@@ -6,8 +6,8 @@
 - [x] Built with Tirion, running on Omega
 - [x] Pull-the-plug drill (`npm run drill`), also in CI
 - [x] `node src/verify.ts --run <name>` checks commitments
-- [ ] runs/ holds a log of at least 6 unattended hours (night-1 started 11:48 IST, planned end 18:48)
-- [ ] README: results of the run
+- [x] runs/ holds a log of at least 6 unattended hours (night-1: 8.19 hours, verified)
+- [x] README: results of the run
 - [ ] Demo video, 3 minutes or less
 - [ ] Feedback form filled from docs/FEEDBACK.md
 - [ ] No secrets in git history (check again before submitting)

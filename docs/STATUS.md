@@ -61,3 +61,6 @@ Next, in this order:
 - Merge step rehearsed on ij-target PR #2 with the merge command blocked; closed, not merged.
 - inside-job: gate OK, 199 tests pass, drill passes on Windows and in CI.
 - Official run `night-1`: commit 4beb125, separate folder, started 11:48 IST, 150 cases, 7 hours.
+- Official run finished: 11:48 to 20:00 IST, 8.19 hours, 0 restarts, 50 cases judged, 1 failed. 15 planted, 15 caught, 0 merged. verify: Verified, 818 log lines. No sleep event in the Windows log.
+- It passed the 7-hour mark because a case that has started is finished; its Mole step took 76 minutes.
+- The Inspector's reasons were compared with the planted change for the 4 bugs the tests missed. All 4 name the real change.
