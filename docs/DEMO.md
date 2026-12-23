@@ -1,12 +1,38 @@
-# Demo script (3:00 maximum, real footage only, label sped-up parts)
+# Demo video script
 
-| Time | Show on screen | Say |
+Read each line when it appears on screen. Pages and terminal output are real; faster playback is labelled in the video.
+
+| Time | On screen | Say |
 |---|---|---|
-| 0:00 | [arena PR 34](https://github.com/CyberSarvesh/ij-arena/pull/34): the line `ignoreAuthenticationErrors: true`, then the green SonarQube check | "This change makes the app ignore login errors. The tests passed. SonarQube passed. One of our own AI agents planted it on purpose." |
-| 0:20 | README, "The idea" | "Teams want AI agents to work overnight. But which work can you trust? So we plant bugs, and count what gets through." |
-| 0:45 | Tirion doing a small task live in a terminal | "Tirion wrote our product code. It is also the crew's Fixer, working on real SonarQube issues." |
-| 1:10 | [Night log](https://github.com/CyberSarvesh/inside-job/issues/1): a commitment, then its reveal | "The truth is locked in public before the review, so we cannot change it later." |
-| 1:30 | `npm run drill`, sped up and labelled | "We kill the crew twenty times. Omega continues from its last checkpoint. Nothing lost, nothing posted twice." |
-| 1:55 | README, results table | "The crew ran for eight hours alone. We planted 15 bugs. SonarQube's gate stopped 1. The tests stopped 11. The Inspector stopped 14. Together, all 15." |
-| 2:25 | `node src/verify.ts --run night-1` | "Anyone can check this, without a key." |
-| 2:40 | runs/night-1-report.md, "What not to trust yet" | "The crew has still not earned the right to merge alone. Fifteen bugs are too few, and it says so itself. That is the point: trust is measured, not assumed." |
+| 0:00 | Arena PR 34, then its SonarQube gate | Look at this one word. False became true. |
+| 0:04 |  | Now this code ignores login errors by default. |
+| 0:08 |  | The tests passed. SonarQube passed. |
+| 0:11 |  | But one of our own AI agents planted that bug. On purpose. |
+| 0:18 | Title | This is Inside Job. |
+| 0:21 |  | A night crew of AI agents clears your SonarQube backlog, while one of them secretly plants bugs. |
+| 0:29 | Large text | Everyone wants AI agents working overnight. |
+| 0:32 |  | But in the morning, which work can you actually trust? |
+| 0:37 |  | Passing checks don't prove the code is good. Maybe the checks are weak. |
+| 0:44 |  | So we test the checks. |
+| 0:47 | Diagram of the crew | SonarQube gives us real issues. Tirion fixes them. |
+| 0:51 |  | Then a coin flip decides if the Mole secretly breaks the fix. |
+| 0:57 |  | Three judges look at it: the tests, SonarQube's gate, and an AI Inspector that's never told about the Mole. |
+| 1:07 | A real SonarQube issue, then Tirion fixing it (recorded, 40x) | Here's Tirion, working on a real SonarQube issue. |
+| 1:11 |  | It reads the file, patches it, and runs the tests. |
+| 1:16 |  | Tirion wrote our product code. It's also the crew's Fixer. |
+| 1:22 | The commitment and reveal in the night log | And we can't cheat. |
+| 1:24 |  | Before the judges look, we lock the truth in public, as a fingerprint. |
+| 1:31 |  | Fifty-nine seconds later, we reveal it. Anyone can check that they match. |
+| 1:38 | npm run drill (recorded, sped up) | Now, we pull the plug. |
+| 1:41 |  | We kill the crew twenty times, at twenty different moments. |
+| 1:46 |  | Every time, Omega picks up from the last checkpoint. |
+| 1:50 |  | Nothing lost. Nothing posted twice. No sabotaged merges. |
+| 1:56 | The 8.19 hour timeline and the results | Then we let it run for eight hours. No crashes. Nobody touched it. |
+| 2:03 |  | We planted fifteen bugs. SonarQube's gate stopped one. |
+| 2:07 |  | The tests stopped eleven. The Inspector, fourteen. |
+| 2:11 |  | No check was enough alone. Together, they stopped all fifteen. |
+| 2:18 | The verify command (recorded, real speed) | Don't believe me? One command checks it all. No key needed. |
+| 2:25 | The morning report, then the title | So, did the crew earn the right to merge alone? Not yet. |
+| 2:31 |  | Fifteen bugs is too few, and our own report says so. |
+| 2:37 |  | Because trust isn't a feeling. It's a number. |
+| 2:41 |  | Inside Job. Know which work you can trust. |
