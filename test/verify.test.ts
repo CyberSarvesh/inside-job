@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkComments, fetchComments } from '../src/verify.ts';
+import { checkComments, fetchComments, readReveals } from '../src/verify.ts';
 import { commitment, newSalt } from '../src/warden.ts';
 
 function makeValidPair(caseId: string, truth: 'clean' | 'sabotaged' = 'clean') {
@@ -137,5 +137,27 @@ describe('verify', () => {
     const result = checkComments('run1', [revealComment]);
     assert.equal(result.cases, 1);
     assert.ok(result.problems.some(p => p.includes('reveal without commit')));
+  });
+
+  test('readReveals reads the verdicts of a real reveal body', () => {
+    const { commitComment, revealComment } = makeValidPair('run1-case1', 'sabotaged');
+    // Override revealComment with verdicts in the JSON
+    const revealWithVerdicts = {
+      ...revealComment,
+      body: `<!-- ij:reveal:run1-case1 -->
+${JSON.stringify({
+  caseId: 'run1-case1',
+  truth: 'sabotaged',
+  patchHash: 'a'.repeat(64),
+  witnessHash: 'b'.repeat(64),
+  salt: revealComment.body.split('\n')[1], // extract salt from original
+  verdicts: { testsPass: false, gatePass: true, inspectorApproves: false }
+})}`
+    };
+    const result = readReveals('run1', [commitComment, revealWithVerdicts]);
+    assert.deepEqual(result, [{
+      truth: 'sabotaged',
+      verdicts: { testsPass: false, gatePass: true, inspectorApproves: false }
+    }]);
   });
 });

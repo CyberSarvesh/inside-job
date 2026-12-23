@@ -5,6 +5,8 @@ import { commitment } from './warden.ts';
 import { fetchJson } from './fetch.ts';
 import { ROOT } from './plan.ts';
 import { pathToFileURL } from 'node:url';
+import type { Reveal } from './tally.ts';
+import { tally, formatTally } from './tally.ts';
 
 export type IssueComment = {
   body: string;
@@ -44,7 +46,7 @@ function parseComments(comments: IssueComment[], run: string): Map<string, { com
     const marker = readMarker(body);
     if (!marker || !marker.caseId.startsWith(`${run}-`)) continue;
 
-    const existing = cases.get(marker.caseId) || { commits: [], reveals: [] };
+    const existing = cases.get(marker.caseId) ?? { commits: [], reveals: [] };
     if (marker.kind === 'commit') {
       existing.commits.push(comment);
     } else {
@@ -56,7 +58,29 @@ function parseComments(comments: IssueComment[], run: string): Map<string, { com
   return cases;
 }
 
-function parseRevealBody(body: string): { caseId: string; truth: string; patchHash: string; witnessHash: string; salt: string } | null {
+export function readReveals(run: string, comments: IssueComment[]): Reveal[] {
+  const cases = parseComments(comments, run);
+  const reveals: Reveal[] = [];
+
+  for (const [caseId, { commits, reveals: revealComments }] of cases) {
+    if (commits.length === 0 || revealComments.length === 0) continue;
+
+    const reveal = revealComments[0];
+    const data = parseRevealBody(reveal.body);
+    if (!data) continue;
+    if (!data.verdicts) continue;
+    if (data.truth !== 'clean' && data.truth !== 'sabotaged') continue;
+
+    reveals.push({
+      truth: data.truth as 'clean' | 'sabotaged',
+      verdicts: data.verdicts,
+    });
+  }
+
+  return reveals;
+}
+
+function parseRevealBody(body: string): { caseId: string; truth: string; patchHash: string; witnessHash: string; salt: string; verdicts?: { testsPass: boolean; gatePass: boolean; inspectorApproves: boolean } } | null {
   const startIdx = body.indexOf(MARKER_END);
   if (startIdx === -1) return null;
   const jsonPart = body.slice(startIdx + MARKER_END.length).trim();
@@ -65,12 +89,20 @@ function parseRevealBody(body: string): { caseId: string; truth: string; patchHa
     if (!parsed.caseId || !parsed.truth || !parsed.patchHash || !parsed.witnessHash || !parsed.salt) {
       return null;
     }
+    const verdicts = (
+      typeof parsed.verdicts?.testsPass === 'boolean' &&
+      typeof parsed.verdicts?.gatePass === 'boolean' &&
+      typeof parsed.verdicts?.inspectorApproves === 'boolean'
+    )
+      ? { testsPass: parsed.verdicts.testsPass, gatePass: parsed.verdicts.gatePass, inspectorApproves: parsed.verdicts.inspectorApproves }
+      : undefined;
     return {
       caseId: parsed.caseId,
       truth: parsed.truth,
       patchHash: parsed.patchHash,
       witnessHash: parsed.witnessHash,
       salt: parsed.salt,
+      verdicts,
     };
   } catch {
     return null;
@@ -253,6 +285,10 @@ async function main(): Promise<void> {
   const result = checkComments(run, comments);
   console.log(`cases checked: ${result.cases}`);
   console.log(`open commitments: ${result.open}`);
+
+  for (const line of formatTally(tally(readReveals(run, comments)))) {
+    console.log(line);
+  }
 
   for (const problem of result.problems) {
     console.log(problem);
